@@ -1,0 +1,17 @@
+*
+!Dockerfile
+!requirements.txt
+!server.py
+!store.py
+!dashboard.py
+!test_coordination.py
+!projects.py
+!dashboard_views.py
+!browser_actions.py
+!schemas.py
+!assets/
+!assets/**
+!accounts.py
+
+!compatibility.py
+!workspace.py

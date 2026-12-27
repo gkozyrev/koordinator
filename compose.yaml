@@ -1,0 +1,18 @@
+services:
+  coordinator:
+    image: koordinator:${COORDINATION_REVISION:?Set the source Git revision}
+    build:
+      context: .
+      labels:
+        org.opencontainers.image.revision: ${COORDINATION_REVISION}
+    restart: unless-stopped
+    env_file:
+      - ${COORDINATION_ENV_FILE:?Set the path to runtime.env}
+    environment:
+      COORDINATION_BIND: 0.0.0.0
+      COORDINATION_PORT: 8765
+      COORDINATION_DB: /data/coordination.sqlite3
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ${COORDINATION_DATA_DIR:?Set a persistent data directory}:/data
