@@ -2,15 +2,14 @@
 import secrets
 from contextlib import AsyncExitStack, asynccontextmanager
 from html import escape
-from pathlib import Path
 from time import time
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from koordinator.dashboard import HEADERS, dashboard, login_page
+from koordinator.dashboard import HEADERS, dashboard, dashboard_asset, login_page
 from koordinator.dashboard_views import page
 from koordinator.server import create_app
 
@@ -77,7 +76,7 @@ def portal(directory, port):
                 f'<button name="key" class="button primary" value="{k}">{escape(directory.orgs[k].title)}</button>'
                 for k in directory.memberships(session["name"]))
             return HTMLResponse(page(f"""
-                <main class="login"><aside class="login-brand"><strong>Koordinator</strong>
+                <main class="login"><aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
                 <p>Перед переключением сохраните изменения. Старые вкладки потеряют доступ.</p></aside>
                 <section class="login-card"><h1>Мои организации</h1>
                 <form method="post"><input type="hidden" name="action" value="switch">
@@ -124,16 +123,10 @@ def portal(directory, port):
         return HTMLResponse(page('<main class="login-card"><h1>Сессия недоступна</h1>'
                                  '<a href="/">Выбрать организацию</a></main>'), 404, headers=HEADERS)
 
-    async def asset(request):
-        name = request.path_params["name"]
-        if name not in ("app.js", "app.css"):
-            return Response(status_code=404)
-        return FileResponse(Path(__file__).parent / "assets" / name)
-
     app = Starlette(routes=[Route("/", web, methods=["GET", "POST"]),
                             Route("/w/{key}/", web, methods=["GET", "POST"]),
                             Route("/w/{key}/team", web, methods=["GET", "POST"]),
-                            Route("/assets/{name}", asset)], lifespan=lifespan)
+                            Route("/assets/{asset}", dashboard_asset)], lifespan=lifespan)
 
     async def dispatch(scope, receive, send):
         if scope["type"] == "http":

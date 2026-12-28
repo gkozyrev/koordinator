@@ -24,10 +24,15 @@ class DemoTests(unittest.TestCase):
             self.assertEqual(set(keys), {"Мастерская", "Редакция"})
             origin = "http://127.0.0.1:8877"
             with TestClient(portal(directory, 8877), base_url=origin, headers={"Origin": origin}) as client:
-                for asset in ("app.css", "app.js"):
+                for asset in ("app.css", "app.js", "mark-accent.svg", "favicon.svg"):
                     response = client.get(f"/assets/{asset}")
                     self.assertEqual(response.status_code, 200)
                     self.assertTrue(response.content)
+                    if asset.endswith(".svg"):
+                        self.assertIn("image/svg+xml", response.headers["content-type"])
+                        original = Path(__file__).resolve().parents[1] / "brand" / "relay" / asset
+                        self.assertEqual(response.content, original.read_bytes())
+                self.assertEqual(client.get("/assets/unknown.svg").status_code, 404)
                 client.post("/", data={"username": "demo", "password": "demo-test-password"})
                 page = client.post("/", data={"action": "switch", "key": keys["Мастерская"]})
                 self.assertIn("pilot-1", page.text)

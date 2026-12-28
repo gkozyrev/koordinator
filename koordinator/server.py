@@ -13,15 +13,13 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from pydantic import Field
-from starlette.exceptions import HTTPException
 from starlette.middleware.authentication import AuthenticationMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse
 from starlette.types import Receive, Scope, Send
 
 from koordinator.accounts import WebPasswords
-from koordinator.dashboard import dashboard
+from koordinator.dashboard import dashboard, dashboard_asset
 from koordinator.projects import Projects, require_colleague
 from koordinator.schemas import (
     Area, Areas, AttachmentBase64, AttachmentId, Checklist, Filename, Links, Login, Markdown, MediaType,
@@ -281,16 +279,7 @@ def create_app(
             request, projects, passwords, public_origins, public_dashboard_users or set(), decision_owners,
         )
 
-    @server.custom_route("/assets/{asset}", methods=["GET"])
-    async def dashboard_asset(request: Request):
-        asset = request.path_params["asset"]
-        if asset not in {"app.css", "app.js"}:
-            raise HTTPException(404)
-        return FileResponse(
-            Path(__file__).with_name("assets") / asset,
-            headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"},
-            media_type="text/css" if asset.endswith(".css") else "text/javascript",
-        )
+    server.custom_route("/assets/{asset}", methods=["GET"])(dashboard_asset)
 
     app = server.streamable_http_app()
     protected = AuthenticationMiddleware(

@@ -1,10 +1,11 @@
 from html import escape
+from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from pydantic import ValidationError
 from starlette.datastructures import UploadFile
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 from koordinator.browser_actions import submit
 from koordinator.dashboard_views import VIEWS, app_page, is_markdown, page
@@ -15,19 +16,29 @@ HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": (
-        "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+        "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     ),
     "Referrer-Policy": "same-origin",
 }
 
 
+async def dashboard_asset(request: Request):
+    name = request.path_params["asset"]
+    if name not in {"app.css", "app.js", "favicon.svg", "mark-accent.svg"}:
+        return Response(status_code=404)
+    return FileResponse(
+        Path(__file__).with_name("assets") / name,
+        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 def login_page(invalid=False):
     error = '<p class="flash failure" role="alert">Проверь логин и пароль.</p>' if invalid else ""
     body = f"""
 <main class="login">
-<aside class="login-brand"><span class="brand-icon" aria-hidden="true">◫</span><strong>Koordinator</strong>
-<p>Задачи, пересечения и договорённости по проектам.</p></aside>
+<aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
+<p><span lang="en">Your team talks.<br>Your AI agents<br>should too.</span></p></aside>
 <section class="login-card">
 <h1>Вход</h1>{error}
 <form method="post">
@@ -43,7 +54,7 @@ def password_page(user, project, error=""):
     banner = f'<p class="flash failure" role="alert">{escape(error)}</p>' if error else ""
     body = f"""
 <main class="login">
-<aside class="login-brand"><span class="brand-icon" aria-hidden="true">◫</span><strong>Koordinator</strong>
+<aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
 <p>{escape(user)}</p></aside>
 <section class="login-card">
 <h1>Сменить пароль</h1>{banner}

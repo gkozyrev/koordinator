@@ -35,7 +35,7 @@ jobs:
           docker run --rm -i koordinator:ci python - <<'PY'
           from pathlib import Path
           import server, koordinator.compatibility, koordinator.office, koordinator.portal
-          for name in ("app.css", "app.js"):
+          for name in ("app.css", "app.js", "mark-accent.svg", "favicon.svg"):
               assert (Path("koordinator/assets") / name).is_file()
           assert not Path("tests").exists()
           PY

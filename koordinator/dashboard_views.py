@@ -39,6 +39,7 @@ def page(body, title="Koordinator", body_class=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111c32">
 <title>{escape(title)} · Koordinator</title>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/app.css">
 <script src="/assets/app.js" defer></script>
 </head>
@@ -446,7 +447,7 @@ def app_page(project, projects, user, snapshot, selected, detail, query, owner, 
     flash = f'<div class="flash{" failure" if error else ""}" data-flash role="status">{escape(error or notice)}</div>' if (error or notice) else ""
     return page(f"""<div class="shell">
 <aside class="sidebar">
-<a class="brand" href="{link(project)}"><span class="brand-icon" aria-hidden="true">◫</span><span>Koordinator</span></a>
+<a class="brand" href="{link(project)}"><span class="brand-icon" aria-hidden="true"></span><span>Koordinator</span></a>
 {selectors}
 <nav aria-label="Рабочие разделы">{nav}</nav>
 

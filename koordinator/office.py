@@ -128,7 +128,7 @@ def office(store, project, title, submitted, params, headers):
             card(f'{e(ev["actor"])} · {e(LABELS.get(ev["action"], ev["action"]))} · {e(ev["subject"])}',
                  f'<p>{e(ev["at"])} · {e(ev["sponsor"] or "")}</p><pre>{e(ev["note"])}</pre>')
     content = "".join(cards) or '<p>Здесь пока нет записей. Процессы создаются в разделе «База знаний».</p>'
-    return HTMLResponse(page(f"""<div class="shell"><aside class="sidebar"><a class="brand" href="/">⇄ {e(title)}</a>
+    return HTMLResponse(page(f"""<div class="shell"><aside class="sidebar"><a class="brand" href="/"><span class="brand-icon" aria-hidden="true"></span>{e(title)}</a>
         <nav><a href="?project={project}">← Задачи</a>{nav}</nav></aside><div class="workspace">
         <main class="container"><p>{e(project)} / {e(store.user)}</p><h1>{SECTIONS[section]}</h1>
         {f'<p class="flash failure">{error}</p>' if error else ''}

@@ -29,15 +29,15 @@ Use an existing checkout if available. Otherwise clone `https://github.com/gkozy
    .venv/bin/python local.py --root "$demo_root" serve --port 8877
    ```
 
-4. Verify the server started, then check the login page and both assets in another terminal. If the port is occupied, choose a free port and update all URLs. Keep this preview on loopback with sample data.
+4. Verify the server started, then check the login page and the browser assets in another terminal. If the port is occupied, choose a free port and update all URLs. Keep this preview on loopback with sample data.
 
    ```sh
-   for path in / /assets/app.css /assets/app.js; do
+   for path in / /assets/app.css /assets/app.js /assets/mark-accent.svg /assets/favicon.svg; do
      curl -fsS -o /dev/null -w "%{http_code} $path\n" "http://127.0.0.1:8877$path"
    done
    ```
 
-   Expect three HTTP 200 responses. Report the URL, workspace path and how to stop the server (Ctrl+C). Explain the review exercise in the user's language.
+   Expect five HTTP 200 responses. Report the URL, workspace path and how to stop the server (Ctrl+C). Explain the review exercise in the user's language.
 
 5. Sign in as `demo`, select **Мастерская**, open **Процессы и знания** and submit the first step of `pilot-1`. In another browser profile, sign in as `review` to approve or return it. The campaign in the README is illustrative. The demo seeds a review exercise.
 

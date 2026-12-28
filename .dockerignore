@@ -9,3 +9,5 @@ koordinator/*
 koordinator/assets/*
 !koordinator/assets/app.css
 !koordinator/assets/app.js
+!koordinator/assets/favicon.svg
+!koordinator/assets/mark-accent.svg
