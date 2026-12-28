@@ -6,9 +6,9 @@ from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
-from browser_actions import submit
-from dashboard_views import VIEWS, app_page, is_markdown, page
-from store import MAX_ATTACHMENT_BYTES, CoordinationError
+from koordinator.browser_actions import submit
+from koordinator.dashboard_views import VIEWS, app_page, is_markdown, page
+from koordinator.store import MAX_ATTACHMENT_BYTES, CoordinationError
 
 
 HEADERS = {
@@ -107,7 +107,7 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
         project, store = projects.select(user, params.get("project", available[0]))
         members = projects.members(project)
         if identity and (params.get("view") == "office" or (form and form.get("action") == "office")):
-            from office import office
+            from koordinator.office import office
             return office(store, project, projects.title, form, params, HEADERS)
         if form is not None and form.get("action") == "password":
             if await passwords.authenticate(identity or user, form.get("current")) != version:
@@ -174,7 +174,7 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
     navigation_html = ""
     permissions = None
     if identity:
-        from office import navigation
+        from koordinator.office import navigation
         navigation_html = navigation(project, projects.title)
         if request.scope.get("org_admin"):
             navigation_html += '<a href="team">Управление доступом</a>'

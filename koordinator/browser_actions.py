@@ -2,9 +2,9 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
-from projects import require_colleague
-from schemas import Area, Areas, Filename, Links, Login, MediaType, Note, TaskId, TaskMaterials, TaskStatus
-from store import CoordinationError
+from koordinator.projects import require_colleague
+from koordinator.schemas import Area, Areas, Filename, Links, Login, MediaType, Note, TaskId, TaskMaterials, TaskStatus
+from koordinator.store import CoordinationError
 
 
 class TaskFields(TaskMaterials):

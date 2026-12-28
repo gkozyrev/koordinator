@@ -3,8 +3,8 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-from projects import SLUG
-from store import MAX_ATTACHMENT_BYTES
+from koordinator.projects import SLUG
+from koordinator.store import MAX_ATTACHMENT_BYTES
 
 
 def validate_mr(value: str) -> str:

@@ -7,10 +7,10 @@ from pathlib import Path
 
 from starlette.testclient import TestClient
 
-from directory import Directory
-from portal import portal
-from rehearsal import manifest, rehearse
-from store import CoordinationError, Store
+from koordinator.directory import Directory
+from koordinator.portal import portal
+from koordinator.rehearsal import manifest, rehearse
+from koordinator.store import CoordinationError, Store
 
 DETAILS = dict(summary="work", areas=["api"], merge_requests=[], blocker=None)
 
@@ -157,7 +157,7 @@ class Teams(unittest.TestCase):
         from unittest.mock import patch
         self.db.grant("@operator", "agent", "agent", "worker", time.time()+60)
         agent = self.db.bind("agent")
-        with patch("workspace.time", return_value=time.time()+120):
+        with patch("koordinator.workspace.time", return_value=time.time()+120):
             with self.assertRaises(CoordinationError):
                 agent.overview()
         self.lead.apply("transfer", "one", "lead", 1)
@@ -193,7 +193,7 @@ class Teams(unittest.TestCase):
 class BridgeTests(unittest.TestCase):
     def test_pinned_defaults_and_revocation(self):
         import json
-        from compatibility import Bridge
+        from koordinator.compatibility import Bridge
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "coordination.sqlite3"
             config = path.with_name("projects.json")

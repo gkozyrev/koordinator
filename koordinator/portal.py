@@ -10,9 +10,9 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from dashboard import HEADERS, dashboard, login_page
-from dashboard_views import page
-from server import create_app
+from koordinator.dashboard import HEADERS, dashboard, login_page
+from koordinator.dashboard_views import page
+from koordinator.server import create_app
 
 
 def portal(directory, port):
@@ -94,7 +94,7 @@ def portal(directory, port):
         if request.url.path.endswith("/team"):
             if not request.scope["org_admin"]:
                 return denied()
-            from office import manage
+            from koordinator.office import manage
             return await manage(request, directory, org, alias, HEADERS)
         if request.scope["org_admin"] and not org.visible(alias):
             return RedirectResponse(f"/w/{key}/team", 303, headers=HEADERS)

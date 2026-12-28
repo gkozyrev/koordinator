@@ -12,10 +12,10 @@ import uvicorn
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from accounts import WebPasswords
-from projects import Projects
-from server import create_app
-from store import Store
+from koordinator.accounts import WebPasswords
+from koordinator.projects import Projects
+from koordinator.server import create_app
+from koordinator.store import Store
 
 TOKENS = {"alice": "g" * 48, "bob": "v" * 48}
 PASSWORDS = {"alice": "test-only-password-one", "bob": "test-only-password-two"}

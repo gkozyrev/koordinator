@@ -1,9 +1,9 @@
 """Replay the original client contract through the optional migration bridge."""
-import test_coordination
+from tests import test_coordination
 from unittest.mock import patch
 
-from compatibility import Bridge
-from projects import Projects
+from koordinator.compatibility import Bridge
+from koordinator.projects import Projects
 
 
 class CompatibilityTests(test_coordination.MCPTests):

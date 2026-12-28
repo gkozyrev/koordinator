@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m unittest discover -v
+
+  legacy-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t koordinator:ci .
+      - name: Check runtime imports and browser assets
+        run: |
+          docker run --rm -i koordinator:ci python - <<'PY'
+          from pathlib import Path
+          import server, koordinator.compatibility, koordinator.office, koordinator.portal
+          for name in ("app.css", "app.js"):
+              assert (Path("koordinator/assets") / name).is_file()
+          assert not Path("tests").exists()
+          PY

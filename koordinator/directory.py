@@ -8,9 +8,9 @@ from pathlib import Path
 
 from mcp.server.auth.provider import AccessToken
 
-from accounts import WebPasswords
-from projects import Projects, SLUG
-from workspace import Workspace, require
+from koordinator.accounts import WebPasswords
+from koordinator.projects import Projects, SLUG
+from koordinator.workspace import Workspace, require
 
 
 class Organization(Projects):
@@ -112,7 +112,7 @@ class Directory:
             return self.orgs[key].add(name)
 
     def import_copy(self, key, name, source):
-        from rehearsal import snapshot
+        from koordinator.rehearsal import snapshot
         require(re.fullmatch(SLUG, name))
         org = self.orgs[key]
         with connect(self.path) as db:

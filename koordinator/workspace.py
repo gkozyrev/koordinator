@@ -3,7 +3,7 @@ import json
 from contextlib import contextmanager
 from time import time
 
-from store import CoordinationError, Store, timestamp
+from koordinator.store import CoordinationError, Store, timestamp
 
 
 ROLES = {

@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from store import CoordinationError, Store
+from koordinator.store import CoordinationError, Store
 
 
 SLUG = r"^[a-z][a-z0-9-]{0,62}$"

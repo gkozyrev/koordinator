@@ -7,8 +7,8 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from store import Store
-from workspace import Workspace, require
+from koordinator.store import Store
+from koordinator.workspace import Workspace, require
 
 
 def manifest(db):

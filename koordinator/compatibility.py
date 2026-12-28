@@ -3,8 +3,8 @@ import json
 import re
 from pathlib import Path
 
-from projects import Projects, SLUG
-from workspace import Workspace, require
+from koordinator.projects import Projects, SLUG
+from koordinator.workspace import Workspace, require
 
 
 class Bridge(Projects):

@@ -2,8 +2,8 @@ from html import escape
 
 from starlette.responses import HTMLResponse, RedirectResponse
 
-from dashboard_views import page
-from store import CoordinationError
+from koordinator.dashboard_views import page
+from koordinator.store import CoordinationError
 
 
 SECTIONS = {"runs": "Процессы", "documents": "База знаний", "findings": "Замечания",
