@@ -1,0 +1,55 @@
+# Install Koordinator
+
+Choose one path on a trusted server with Docker and [Compose 2.23.1 or later](https://docs.docker.com/reference/compose-file/configs/). Before the first public release, build from source.
+
+## From source
+
+Clone the repository or skip the first two commands in an existing checkout. The repository Compose file reads its database setup scripts from the checkout.
+
+```sh
+git clone https://github.com/gkozyrev/koordinator.git
+cd koordinator
+export KOORDINATOR_VERSION=local
+docker build -t ghcr.io/gkozyrev/koordinator:local .
+docker compose up -d --wait
+docker compose logs coordinator
+```
+
+Set `KOORDINATOR_VERSION=local` again in each new shell before running Compose. To update this installation, back up your data, check out the desired revision, rebuild the local image and repeat the start command.
+
+## From a release
+
+Once a stable release and public GHCR image are available, use an empty directory on the server. Download the **compose.yaml** asset from the [latest stable release](https://github.com/gkozyrev/koordinator/releases/latest). These commands download it and start the services.
+
+```sh
+curl -fL https://github.com/gkozyrev/koordinator/releases/latest/download/compose.yaml -o compose.yaml
+docker compose up -d --wait
+docker compose logs coordinator
+```
+
+## First sign-in
+
+Compose creates a private database and generates credentials automatically. No checkout or environment file is required.
+
+1. Open the **Private setup link** from the logs. Use the most recent link if the app restarted. Keep it private.
+2. Enter a workspace name, username and password of 12–256 characters. You become administrator and lead of project **main**. Choose **Русский** for Russian.
+3. Return to [Koordinator](http://127.0.0.1:8877/) to sign in. Setup closes after the first registration.
+
+On a remote host, open a tunnel from your computer with `ssh -N -L 8877:127.0.0.1:8877 user@server` and keep it open while using the link. The app binds to loopback on the host. PostgreSQL stays on the Compose network.
+
+## Stop and restart
+
+Run `docker compose stop` to stop, `docker compose up -d --wait` to restart and `docker compose ps` to check health. Keep the same directory name and Compose project. The **pgdata** volume holds workspaces and attachments. **credentials** holds the database login secret. Keep both volumes.
+
+## Update a release installation
+
+Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
+
+```sh
+docker compose pull
+docker compose up -d --wait
+```
+
+The app applies pending migrations at startup. Sign in and check your projects. Updates can briefly interrupt access. If a migration fails, preserve the volumes and check the logs privately. A previous app image may require restoring the matching database backup.
+
+The default tag is `latest`. To pin a release, set `KOORDINATOR_VERSION=1.2.3` in a local `.env` file, replacing the example with a published version without the leading `v`. Change it before pulling a newer release. For an app-only update use `docker compose pull coordinator` followed by `docker compose up -d --wait`.

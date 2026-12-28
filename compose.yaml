@@ -1,18 +1,51 @@
 services:
-  coordinator:
-    image: koordinator:${COORDINATION_REVISION:?Set the source Git revision}
-    build:
-      context: .
-      labels:
-        org.opencontainers.image.revision: ${COORDINATION_REVISION}
+  db:
+    image: postgres:15
+    entrypoint: ["/bin/sh", "/start-db.sh"]
     restart: unless-stopped
-    env_file:
-      - ${COORDINATION_ENV_FILE:?Set the path to runtime.env}
     environment:
-      COORDINATION_BIND: 0.0.0.0
-      COORDINATION_PORT: 8765
-      COORDINATION_DB: /data/coordination.sqlite3
-    ports:
-      - "127.0.0.1:8765:8765"
+      POSTGRES_DB: koordinator
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}"
+      APP_PASSWORD: "${APP_PASSWORD:-}"
     volumes:
-      - ${COORDINATION_DATA_DIR:?Set a persistent data directory}:/data
+      - credentials:/credentials
+      - pgdata:/var/lib/postgresql/data
+    configs:
+      - source: start_db
+        target: /start-db.sh
+      - source: init_db
+        target: /docker-entrypoint-initdb.d/10-app.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "koordinator"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  coordinator:
+    image: ghcr.io/gkozyrev/koordinator:${KOORDINATOR_VERSION:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      KOORDINATOR_SETUP: "1"
+      KOORDINATOR_PASSWORD_FILE: /credentials/app
+      KOORDINATOR_BIND: 0.0.0.0
+      KOORDINATOR_DSN: host=db dbname=koordinator user=koordinator
+      PGPASSWORD: "${APP_PASSWORD:-}"
+    volumes:
+      - credentials:/credentials:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8877/', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "127.0.0.1:8877:8877"
+volumes:
+  pgdata:
+  credentials:
+configs:
+  start_db:
+    file: ./docker/start-db.sh
+  init_db:
+    file: ./docker/init.sql

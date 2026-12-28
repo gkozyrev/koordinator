@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -11,6 +12,17 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      KOORDINATOR_TEST_DSN: postgresql://postgres:ci@127.0.0.1:5432/koordinator_test
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: koordinator_test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,19 +35,51 @@ jobs:
       - run: python -m pip check
       - run: python -m unittest discover -v
 
-  legacy-image:
+  documentation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: docker build -t koordinator:ci .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: docs-site
+
+  image:
+    runs-on: ubuntu-latest
+    env:
+      KOORDINATOR_VERSION: ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare standalone release configuration
+        run: |
+          export COMPOSE_FILE="$RUNNER_TEMP/koordinator/compose.yaml"
+          echo "COMPOSE_FILE=$COMPOSE_FILE" >> "$GITHUB_ENV"
+          mkdir -p "$(dirname "$COMPOSE_FILE")"
+          python3 docker/release_compose.py > "$COMPOSE_FILE"
+          docker compose config --quiet
+          docker build -t ghcr.io/gkozyrev/koordinator:ci .
       - name: Check runtime imports and browser assets
         run: |
-          docker run --rm -i koordinator:ci python - <<'PY'
+          docker run --rm -i ghcr.io/gkozyrev/koordinator:ci python - <<'PY'
           from pathlib import Path
-          import server, koordinator.compatibility, koordinator.office, koordinator.portal
-          for name in ("app.css", "app.js", "mark-accent.svg", "favicon.svg"):
+          assert Path("koordinator/migrations/project_001.sql").is_file()
+          import local, server, koordinator.compatibility, koordinator.office, koordinator.portal
+          for name in ("app.css", "app.js", "mark-accent.svg", "favicon.svg", "logo-light.svg"):
               assert (Path("koordinator/assets") / name).is_file()
           assert not Path("tests").exists()
           PY
+      - name: Verify default Compose setup and persistence
+        run: |
+          export SMOKE_PASSWORD="$(openssl rand -hex 24)"
+          docker compose up -d --wait --wait-timeout 120
+          docker compose logs --no-color coordinator | python3 tests/compose_smoke.py create
+          docker compose stop
+          docker compose up -d --force-recreate --wait --wait-timeout 120
+          python3 tests/compose_smoke.py login

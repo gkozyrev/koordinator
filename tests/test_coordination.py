@@ -197,7 +197,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("secure", cookie.lower())
             signed_cookie = cookie.split(";", 1)[0]
             page = await browser.get(url, headers={**headers, "Cookie": signed_cookie})
-            self.assertIn("Рабочие разделы", page.text)
+            self.assertIn("Workspace navigation", page.text)
             bad_cookie = await browser.get(url, headers={**headers, "Cookie": signed_cookie + "garbage"})
             self.assertIn('type="password"', bad_cookie.text)
             logout = await browser.post(url, headers={**headers, "Cookie": signed_cookie}, data={"action": "logout"})
@@ -224,7 +224,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await client.post(url, headers=headers, data=credentials)).status_code, 303)
             change = {"action": "password", "current": before, "replacement": after, "confirmation": after}
             self.assertEqual((await browser.post(url + "?account=1", headers=headers, data=change)).status_code, 303)
-            self.assertIn("Рабочие разделы", (await browser.get(url)).text)
+            self.assertIn("Workspace navigation", (await browser.get(url)).text)
             self.assertIn('name="password"', (await other.get(url)).text)
             self.assertEqual((await other.post(url, headers=headers, data=credentials)).status_code, 403)
             credentials["password"] = after
@@ -258,13 +258,13 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(login.headers["location"], "/" + suffix)
             page = await browser.get(root + suffix)
             self.assertIn("Need a human decision.", page.text)
-            self.assertIn("Записать решение", page.text)
+            self.assertIn("Record decision", page.text)
             decision = "Keep the API field until the UI ships."
             saved = await browser.post(root + suffix, headers=origin, data={
                 "action": "close", "question_id": question["id"], "text": decision,
             })
             self.assertEqual(saved.headers["location"], "/" + suffix)
-            self.assertIn("Решение · alice", (await browser.get(root + suffix)).text)
+            self.assertIn("Decision · alice", (await browser.get(root + suffix)).text)
             recorded = await self.tool(agent, "coordination_status", {"project": "default", "question_id": question["id"]})
             self.assertEqual(recorded["question"]["decision"], decision)
             self.assertEqual(recorded["question"]["decided_by"], "alice")
@@ -286,7 +286,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             search = await browser.get(project + "&q=test")
             self.assertIn("A test change", search.text)
             no_match = await browser.get(project + "&q=absent")
-            self.assertIn("Ничего не найдено", no_match.text)
+            self.assertIn("No results", no_match.text)
             self.assertNotIn("A test change", no_match.text)
 
             store = Store(self.db)
@@ -462,7 +462,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(question.status_code, 303)
             page = await bob.get(root.rstrip("/") + question.headers["location"])
             self.assertIn("Read the plan?", page.text)
-            self.assertIn("Ответить", page.text)
+            self.assertIn("Reply to question", page.text)
             self.assertNotIn('class="question-tasks"', page.text)
 
             task_id = "web-materials"
@@ -520,7 +520,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("Hidden Markdown", materials.text)
             for item in additional:
                 self.assertIn(item["name"], materials.text)
-            self.assertIn("План и файлы", materials.text)
+            self.assertIn("Plan and files", materials.text)
             self.assertIn("plan.md", materials.text)
             self.assertIn("<h1>Actual plan</h1>", materials.text)
             self.assertIn(f"preview={attachment['id']}#file-preview", materials.text)
@@ -528,7 +528,7 @@ class MCPTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("<h1>Attached plan</h1>", preview.text)
             self.assertEqual(preview.text.count('id="file-preview"'), 1)
             self.assertNotIn("Hidden Markdown", preview.text)
-            self.assertIn('Закрыть предпросмотр</a>', preview.text)
+            self.assertIn('Close preview</a>', preview.text)
             self.assertIn('href="' + question.headers["location"].replace("&", "&amp;") + '#question-materials"', preview.text)
             selected = await georgy.get(question_url + f"&preview={additional[-1]['id']}")
             self.assertIn("<h1>Hidden Markdown 4</h1>", selected.text)

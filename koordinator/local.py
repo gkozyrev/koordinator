@@ -3,21 +3,25 @@ import argparse
 import getpass
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 
+import psycopg
 import uvicorn
 
+from koordinator.i18n import LANGUAGES, language, tr
 from koordinator.directory import Directory
 from koordinator.portal import portal
 from koordinator.rehearsal import rehearse
-from koordinator.workspace import ROLES, require
+from koordinator.workspace import CoordinationError, ROLES, require
 
 
 def main():
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(".local-coordinator"))
+    parser.add_argument("--root", type=Path, default=Path("/koordinator"), help="Stable PostgreSQL namespace path")
+    parser.add_argument("--lang", choices=LANGUAGES, default="en", help="Language for prompts and demo content")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("user").add_argument("username")
     commands.add_parser("org").add_argument("title")
@@ -25,6 +29,8 @@ def main():
     commands.add_parser("rehearse").add_argument("source", type=Path)
     commands.add_parser("demo")
     commands.add_parser("list")
+    commands.add_parser("migrate")
+    commands.add_parser("import-sqlite").add_argument("source", type=Path, help="Offline workspace with identity.sqlite3, directory.sqlite3 and organization folders")
     admin = commands.add_parser("admin")
     admin.add_argument("org")
     admin.add_argument("login")
@@ -44,13 +50,32 @@ def main():
         if action == "import-copy":
             sub.add_argument("source", type=Path)
     args = parser.parse_args()
+    token = language.set(args.lang)
+    try:
+        run(args)
+    except psycopg.Error as error:
+        # Database DETAIL can contain credentials and imported records.
+        parser.error(f"PostgreSQL: {type(error).__name__} (SQLSTATE {error.sqlstate})")
+    except (CoordinationError, ValueError, RuntimeError) as error:
+        parser.error(str(error))
+    finally:
+        language.reset(token)
+
+
+def run(args):
     if args.command == "rehearse":
         print(json.dumps(rehearse(args.source)))
         return
+    if args.command == "import-sqlite":
+        from koordinator.sqlite_import import import_workspace
+        print(json.dumps(import_workspace(args.source, args.root)))
+        return
     directory = Directory(args.root)
     match args.command:
+        case "migrate":
+            print(directory.path.name)
         case "user":
-            directory.accounts.save(args.username, getpass.getpass("Пароль (12+ символов): "))
+            directory.accounts.save(args.username, getpass.getpass(f"{tr('Password (12+ characters):')} "))
         case "org":
             print(directory.create(args.title))
         case "project":
@@ -74,9 +99,9 @@ def main():
             print(json.dumps(directory.import_copy(args.org, args.project, args.source)))
         case "demo":
             require(not directory.orgs, "Use a fresh directory")
-            directory.accounts.save("demo", getpass.getpass("Пароль demo (12+ символов): "))
-            directory.accounts.save("review", getpass.getpass("Пароль review (12+ символов): "))
-            for index, title in enumerate(("Мастерская", "Редакция")):
+            directory.accounts.save("demo", getpass.getpass(f"{tr('Password for demo (12+ characters):')} "))
+            directory.accounts.save("review", getpass.getpass(f"{tr('Password for review (12+ characters):')} "))
+            for index, title in enumerate((tr('Studio'), tr('Editorial'))):
                 key = directory.create(title)
                 db = directory.project(key, "pilot")
                 directory.grant(key, "pilot", "owner", "lead", username="demo")
@@ -84,15 +109,19 @@ def main():
                 if not index:
                     directory.grant(key, "pilot", "review", "lead", username="review")
                 user = db.bind("owner")
-                user.claim("owner", "pilot-1", dict(summary=f"{title} · проверить результат", areas=["pilot"],
+                user.claim("owner", "pilot-1", dict(summary=f"{title} · {tr('review the result')}", areas=["pilot"],
                                                    merge_requests=[], blocker=None))
-                doc = user.apply("process", "Проверка", "Подготовка\nПриёмка")
+                doc = user.apply("process", tr('Review'), f"{tr('Preparation')}\n{tr('Acceptance')}")
                 user.apply("publish", str(doc["result"]))
                 user.apply("start", "pilot-1", ref=doc["result"])
-                user.apply("report", "pilot-1", "Добавить подтверждение результата")
+                user.apply("report", "pilot-1", tr('Add evidence of completion'))
                 print(title, key)
         case "serve":
-            uvicorn.run(portal(directory, args.port), host="127.0.0.1", port=args.port,
+            setup = None
+            if os.getenv("KOORDINATOR_SETUP") == "1" and directory.needs_setup():
+                setup = secrets.token_urlsafe(32)
+                print(f"Private setup link: http://127.0.0.1:{args.port}/?setup={setup}", flush=True)
+            uvicorn.run(portal(directory, args.port, setup=setup), host=os.getenv("KOORDINATOR_BIND", "127.0.0.1"), port=args.port,
                         proxy_headers=False, access_log=False)
 
 

@@ -1,6 +1,6 @@
 *
 !Dockerfile
-!requirements.txt
+!requirements.lock
 !server.py
 !koordinator/
 koordinator/*
@@ -11,3 +11,10 @@ koordinator/assets/*
 !koordinator/assets/app.js
 !koordinator/assets/favicon.svg
 !koordinator/assets/mark-accent.svg
+!local.py
+!koordinator/assets/logo-light.svg
+!koordinator/migrations/
+!koordinator/migrations/*.sql
+
+!koordinator/assets/plex-*.woff2
+!koordinator/assets/plex-OFL.txt

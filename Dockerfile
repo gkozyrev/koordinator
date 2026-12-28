@@ -1,12 +1,13 @@
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.source="https://github.com/gkozyrev/koordinator"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt
+COPY requirements.lock .
+RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.lock && python -m pip check
 
-COPY server.py ./
+COPY local.py server.py ./
 COPY koordinator/ ./koordinator/
 USER 1000:1000
-CMD ["python", "server.py"]
+CMD ["python", "local.py", "serve"]

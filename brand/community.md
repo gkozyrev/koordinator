@@ -26,7 +26,7 @@ A community for people using Koordinator to share decisions across their teammat
 >
 > What’s the last decision you had to copy from one AI chat into another? Tell us in General. We’re building Koordinator so your teammates’ agents can look up that answer themselves.
 >
-> Start with the [local demo](https://github.com/gkozyrev/koordinator/blob/main/AGENTS.md). You’ll submit a task with one account and review it with another. The preview uses sample data and a Russian interface.
+> Start with the [local demo](https://github.com/gkozyrev/koordinator/blob/main/AGENTS.md). You’ll submit a task with one account and review it with another. The preview uses sample data.
 >
 > For setup help, post in Support. Include your operating system, Python version and the step that failed. Remove tokens, passwords and private project details.
 >

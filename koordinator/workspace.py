@@ -3,6 +3,8 @@ import json
 from contextlib import contextmanager
 from time import time
 
+from koordinator.i18n import tr
+from koordinator.postgres import Scope
 from koordinator.store import CoordinationError, Store, timestamp
 
 
@@ -43,9 +45,9 @@ CREATE TABLE IF NOT EXISTS finding (
 """
 
 
-def require(ok, message="Недостаточно прав"):
+def require(ok, message="Insufficient permissions"):
     if not ok:
-        raise CoordinationError(message)
+        raise CoordinationError(tr(message))
 
 
 def event(db, actor, action, subject, note=""):
@@ -70,20 +72,27 @@ def rights(db, user):
 class Workspace(Store):
     def __init__(self, path):
         super().__init__(path)
+        if isinstance(path, Scope):
+            return
         with self.connection() as db:
             db.executescript(SCHEMA)
 
     def grant(self, actor, login, role, sponsor=None, expires=None, enabled=True):
-        require(role in ROLES and actor != login)
         with self.connection(write=True) as db:
-            if role == "agent" and enabled:
-                require(expires and expires > time() and sponsor != login and "write" in rights(db, sponsor))
-                require(db.execute("SELECT role FROM access WHERE login=?", (sponsor,)).fetchone()[0] != "agent")
-            elif role != "agent":
-                require(not sponsor)
-            db.execute("INSERT OR REPLACE INTO access VALUES(?,?,?,?,?)",
-                       (login, role, sponsor, expires, int(enabled)))
-            event(db, actor, "grant" if enabled else "revoke", login, json.dumps([role, sponsor, expires]))
+            self.set_access(db, actor, login, role, sponsor, expires, enabled)
+
+    @staticmethod
+    def set_access(db, actor, login, role, sponsor=None, expires=None, enabled=True):
+        require(role in ROLES and actor != login)
+        if role == "agent" and enabled:
+            require(expires and expires > time() and sponsor != login and "write" in rights(db, sponsor))
+            require(db.execute("SELECT role FROM access WHERE login=?", (sponsor,)).fetchone()[0] != "agent")
+        elif role != "agent":
+            require(not sponsor)
+        db.execute("INSERT INTO access VALUES(?,?,?,?,?) ON CONFLICT(login) DO UPDATE SET "
+                   "role=excluded.role,sponsor=excluded.sponsor,expires=excluded.expires,enabled=excluded.enabled",
+                   (login, role, sponsor, expires, int(enabled)))
+        event(db, actor, "grant" if enabled else "revoke", login, json.dumps([role, sponsor, expires]))
 
     def members(self):
         with self.connection() as db:
@@ -118,10 +127,10 @@ class SessionStore(Store):
             if closing:
                 run = db.execute("SELECT * FROM run WHERE task_id=?", (subject,)).fetchone()
                 if run:
-                    require(run["step"] == len(steps(db, run)), "Сначала согласуйте все этапы")
+                    require(run["step"] == len(steps(db, run)), tr('Approve all steps first'))
                     task = self.task(db, subject)
                     require(all(task.get(k) == v for k, v in args[-2].items()),
-                            "Сохраните изменения отдельно и повторно согласуйте результат")
+                            tr('Save changes separately and submit the result for review again'))
             before = db.total_changes
             result = operation(Transaction(db), self.user, *args, **kwargs)
             if db.total_changes != before:
@@ -172,6 +181,38 @@ class SessionStore(Store):
         return [dict(row) | {"active": bool(rights(db, row["login"]))}
                 for row in db.execute("SELECT login,role,sponsor,expires,enabled FROM access")]
 
+    def inbox(self):
+        """Read actionable items without building project-wide task overlaps."""
+        with self.connection() as db:
+            permissions = rights(db, self.user)
+            questions, reviews = [], []
+            if "write" in permissions:
+                questions = [self.public_question(row) for row in db.execute("""
+                    SELECT * FROM question WHERE decision IS NULL AND
+                    ((recipient=? AND reply IS NULL) OR (sender=? AND reply IS NOT NULL))
+                    ORDER BY updated_at DESC, id DESC
+                """, (self.user, self.user))]
+            if "manage" in permissions:
+                reviews = [dict(row) for row in db.execute("""
+                    SELECT run.*, document.title, document.body, task.owner,
+                           task.revision AS task_revision FROM run
+                    JOIN document ON document.id=run.process JOIN task ON task.id=run.task_id
+                    WHERE run.waiting=1 AND task.owner<>? ORDER BY run.task_id
+                """, (self.user,))]
+            ids = {q[k] for q in questions for k in ("source", "target") if q[k]}
+            ids.update(r["task_id"] for r in reviews)
+            if not questions and not reviews:
+                ids = [row[0] for row in db.execute("""
+                    SELECT id FROM task WHERE owner=? AND status!='done'
+                    ORDER BY updated_at DESC, id LIMIT 5
+                """, (self.user,))]
+            return {"questions": questions, "reviews": reviews,
+                    "tasks": [self.task(db, key) for key in ids]}
+
+    def has_run(self, task_id):
+        with self.connection() as db:
+            return db.execute("SELECT 1 FROM run WHERE task_id=?", (task_id,)).fetchone() is not None
+
     def permissions(self):
         with self.connection() as db:
             return rights(db, self.user)
@@ -197,24 +238,27 @@ class SessionStore(Store):
     def apply(self, action, subject, text="", version=0, ref=0):
         user = self.user
         subject, text = subject.strip(), text.strip()
-        require(0 < len(subject) <= 160 and len(text) <= 8000, "Проверьте длину полей")
+        require(0 < len(subject) <= 160 and len(text) <= 8000, tr('Check field lengths'))
+        if action in ("publish", "correct", "verify"):
+            require(subject.isascii() and subject.isdecimal() and int(subject) <= 2147483647,
+                    "Invalid record ID")
         with self.connection(write=True) as db:
             lead = "manage" in rights(db, user)
             if action in ("process", "rule", "knowledge"):
-                require(text, "Добавьте содержание")
+                require(text, tr('Add content'))
                 if action == "process":
                     require(lead)
                     names = [s.strip() for s in text.splitlines() if s.strip()]
-                    require(1 <= len(names) <= 20 and len(set(names)) == len(names), "Проверьте этапы")
+                    require(1 <= len(names) <= 20 and len(set(names)) == len(names), tr('Check the workflow steps'))
                     text = "\n".join(names)
                 latest = db.execute("SELECT coalesce(max(version),0) FROM document WHERE kind=? AND title=?",
                                     (action, subject)).fetchone()[0]
-                require(latest == version, "Укажите текущую версию документа")
-                record = db.execute("INSERT INTO document(kind,title,version,body,author) VALUES(?,?,?,?,?)",
-                                    (action, subject, version + 1, text, user)).lastrowid
+                require(latest == version, tr('Specify the current document version'))
+                record = db.execute("INSERT INTO document(kind,title,version,body,author) VALUES(?,?,?,?,?) RETURNING id",
+                                    (action, subject, version + 1, text, user)).fetchone()[0]
                 if ref:
                     require(db.execute("SELECT id FROM finding WHERE id=?", (ref,)).fetchone(),
-                            "Неизвестное замечание")
+                            tr('Unknown finding'))
                     db.execute("INSERT INTO origin_finding VALUES(?,?)", (record, ref))
             elif action == "publish":
                 require(lead)
@@ -222,21 +266,21 @@ class SessionStore(Store):
                     AND NOT EXISTS (SELECT 1 FROM document newer WHERE newer.kind=document.kind
                     AND newer.title=document.title AND newer.version>document.version AND newer.approved_by IS NOT NULL)""",
                                     (user, subject)).rowcount
-                require(record, "Версия недоступна")
+                require(record, tr('Version unavailable'))
             elif action in ("start", "submit", "approve", "return", "report", "transfer"):
                 task = self.task(db, subject)
                 owner = task["owner"] == user
-                require(action == "report" or task["status"] != "done", "Задача завершена")
+                require(action == "report" or task["status"] != "done", tr('Task complete'))
                 if action == "start":
                     require(lead)
                     doc = db.execute("""SELECT id FROM document WHERE id=? AND kind='process'
                         AND approved_by IS NOT NULL AND version=(SELECT max(d.version) FROM document d
                         WHERE d.kind='process' AND d.title=document.title AND d.approved_by IS NOT NULL)""",
                                      (ref,)).fetchone()
-                    require(doc, "Выберите действующую версию процесса")
-                    record = db.execute("INSERT OR IGNORE INTO run(task_id,process) VALUES(?,?)",
+                    require(doc, tr('Select a published workflow version'))
+                    record = db.execute("INSERT INTO run(task_id,process) VALUES(?,?) ON CONFLICT DO NOTHING",
                                         (subject, ref)).rowcount
-                    require(record, "Процесс уже запущен")
+                    require(record, tr('Workflow already started'))
                 elif action == "transfer":
                     require(lead and "write" in rights(db, text) and version == task["revision"])
                     db.execute("UPDATE task SET owner=?, revision=revision+1, updated_at=? WHERE id=?",
@@ -244,23 +288,23 @@ class SessionStore(Store):
                     self.reopen_review(db, subject)
                     record = text
                 elif action == "report":
-                    require(text, "Опишите замечание")
+                    require(text, tr('Describe the finding'))
                     if ref:
                         require(db.execute("SELECT id FROM finding WHERE id=?", (ref,)).fetchone())
-                    record = db.execute("INSERT INTO finding(task_id,author,issue,previous) VALUES(?,?,?,?)",
-                                        (subject, user, text, ref or None)).lastrowid
+                    record = db.execute("INSERT INTO finding(task_id,author,issue,previous) VALUES(?,?,?,?) RETURNING id",
+                                        (subject, user, text, ref or None)).fetchone()[0]
                 else:
                     run = db.execute("SELECT * FROM run WHERE task_id=?", (subject,)).fetchone()
                     require(run and version == run["revision"] and run["step"] < len(steps(db, run)),
-                            "Этап изменился или процесс завершён")
-                    require(text, "Укажите результат или основание")
+                            tr('The step changed or the workflow ended'))
+                    require(text, tr('Enter the result or reason'))
                     if action == "submit":
                         require(owner and not run["waiting"])
                     else:
                         require(lead and run["waiting"])
                         if action == "approve":
                             require(not owner and task["revision"] == run["submitted_revision"],
-                                    "Нужен другой согласующий и актуальный результат")
+                                    tr('A different reviewer and the latest result are required'))
                     db.execute("""UPDATE run SET revision=revision+1, step=step+?, waiting=?, evidence=?,
                                   submitted_revision=? WHERE task_id=?""",
                                (int(action == "approve"), int(action == "submit"), text, task["revision"], subject))
@@ -279,7 +323,7 @@ class SessionStore(Store):
                     db.execute("UPDATE finding SET verified_by=? WHERE id=?", (user, subject))
                 record = subject
             else:
-                raise CoordinationError("Неизвестное действие")
+                raise CoordinationError(tr('Unknown action'))
             event(db, user, action, str(int(subject)) if action in ("correct", "verify") else subject, text or str(ref or record))
             return {"action": action, "result": record}
 

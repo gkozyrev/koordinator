@@ -29,7 +29,10 @@ def manifest(db):
 
 def snapshot(source, destination):
     require(not destination.exists(), "Destination must be new")
-    with closing(sqlite3.connect(source.resolve(strict=True).as_uri()+"?mode=ro", uri=True)) as db:
+    source = source.resolve(strict=True)
+    require(not any(Path(str(source)+suffix).exists() for suffix in ("-wal", "-journal")),
+            "Use a checkpointed offline snapshot without journals")
+    with closing(sqlite3.connect(source.as_uri()+"?mode=ro&immutable=1", uri=True)) as db:
         db.execute("BEGIN")
         require(not db.execute("SELECT 1 FROM sqlite_master WHERE name='binding'").fetchone(),
                 "Cannot import a managed project")

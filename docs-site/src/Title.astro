@@ -1,0 +1,36 @@
+---
+import Title from '@astrojs/starlight/components/PageTitle.astro';
+const path = Astro.url.pathname;
+const ru = path.startsWith('/ru/');
+const root = ru ? '/ru/' : '/';
+const home = path === root;
+const md = home ? root + 'index.md' : path.replace(/\/$/, '') + '.md';
+---
+<Title />
+{home && <div class="launch">
+  <img src="/relay.svg" width="1200" height="344" alt="" />
+  <div>
+    <a href={root+'start/'}>{ru ? 'Запустить локально' : 'Run locally'} →</a>
+    <a href={root+'mcp/'}>{ru ? 'Подключить MCP' : 'Connect via MCP'} →</a>
+  </div>
+</div>}
+<div class="tools" data-pagefind-ignore>
+  <a href={md} type="text/markdown">Markdown ↗</a>
+  <button data-ok={ru ? 'Скопировано' : 'Copied'} aria-live="polite">{ru ? 'Скопировать Markdown' : 'Copy Markdown'}</button>
+  <a href={root+'llms.txt'}>llms.txt</a>
+</div>
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.tools button');
+  button?.addEventListener('click', async () => {
+    const url = document.querySelector<HTMLAnchorElement>('.tools a')!.href;
+    const label = button.textContent;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw Error();
+      await navigator.clipboard.writeText(await response.text());
+      button.textContent = button.dataset.ok!;
+      button.disabled = true;
+      setTimeout(() => { button.disabled = false; button.textContent = label }, 1800);
+    } catch { location.assign(url); }
+  });
+</script>

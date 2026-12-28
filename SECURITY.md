@@ -12,5 +12,5 @@ In the private report, include the commit, runtime mode, roles involved, reprodu
 
 - Keep the service on loopback and use a trusted computer. All organizations share a process and operating system account. The operator can read their files.
 - Keep workspace directories, credential files and backups outside version control. Attachments are stored in the project database. Treat database copies as sensitive.
-- Use a separate agent identity per organization. If a token is exposed, revoke all project grants for that identity and provision a new login. See [agent setup](docs/LOCAL_RU.md#агент).
+- Use a separate agent identity per organization. If a token is exposed, revoke all project grants for that identity and provision a new login. See [agent setup](docs/LOCAL.md#connect-an-agent).
 - Test migrations on copies. Account for SQLite write-ahead logs when taking snapshots. Never use a live customer database as a test fixture.

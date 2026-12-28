@@ -1,14 +1,13 @@
-"""Local account directory. Each organization owns a separate data directory."""
+"""PostgreSQL account directory and isolated project schemas."""
 import hashlib
 import re
 import secrets
-import sqlite3
-from contextlib import contextmanager
 from pathlib import Path
 
 from mcp.server.auth.provider import AccessToken
 
-from koordinator.accounts import WebPasswords
+from koordinator.accounts import WebPasswords, password_digest
+from koordinator.postgres import Scope
 from koordinator.projects import Projects, SLUG
 from koordinator.workspace import Workspace, require
 
@@ -17,21 +16,6 @@ class Organization(Projects):
     def __init__(self, path, key, title):
         self.path, self.key, self.title = path, key, title
         self.entries = {}
-
-    def add(self, project, *, existing=False):
-        require(re.fullmatch(SLUG, project) and project not in self.entries)
-        path = self.path / f"project-{project}.sqlite3"
-        if existing:
-            with connect(path) as db:
-                require(db.execute("SELECT org,project FROM binding").fetchall() == [(self.key, project)],
-                        "Project identity mismatch")
-        else:
-            require(not path.exists(), "Use a fresh project name")
-        store = Workspace(path)
-        if not existing:
-            bind(store, self.key, project)
-        self.entries[project] = store
-        return self.entries[project]
 
     def visible(self, user):
         return sorted(project for project in self.entries if user in self.members(project))
@@ -48,129 +32,146 @@ class Organization(Projects):
 
     async def verify_token(self, token):
         digest = hashlib.sha256(token.encode()).hexdigest()
-        with connect(self.path / "agents.sqlite3") as db:
-            row = db.execute("SELECT login FROM agent WHERE digest=?", (digest,)).fetchone()
+        with self.path.connection() as db:
+            row = db.execute("SELECT login FROM agent WHERE org=? AND digest=?", (self.key, digest)).fetchone()
         if row and self.visible(row[0]):
             return AccessToken(token=token, client_id=row[0], scopes=[])
         return None
 
 
-@contextmanager
-def connect(path):
-    db = sqlite3.connect(path)
-    try:
-        with db:
-            yield db
-    finally:
-        db.close()
-
-
-def bind(store, key, project):
-    with store.connection(write=True) as db:
-        db.execute("CREATE TABLE binding(org TEXT, project TEXT)")
-        db.execute("INSERT INTO binding VALUES(?,?)", (key, project))
-
-
 class Directory:
     def __init__(self, root: Path):
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.root = root
-        self.accounts = WebPasswords(root / "identity.sqlite3")
-        self.path = root / "directory.sqlite3"
+        self.path = Scope(str(root.resolve()))
         self.orgs = {}
-        with connect(self.path) as db:
-            db.executescript("""
-                CREATE TABLE IF NOT EXISTS org (key TEXT PRIMARY KEY, title TEXT UNIQUE NOT NULL);
-                CREATE TABLE IF NOT EXISTS administrator (org TEXT, login TEXT, PRIMARY KEY(org,login));
-                CREATE TABLE IF NOT EXISTS project (org TEXT, name TEXT, PRIMARY KEY(org,name));
-                CREATE TABLE IF NOT EXISTS member (org TEXT, username TEXT, login TEXT,
-                    PRIMARY KEY(org,username), UNIQUE(org,login));
-            """)
+        with self.path.connection(write=True) as db:
+            self.path.migrate(db, "catalog")
             for key, title in db.execute("SELECT key,title FROM org"):
-                org = self.orgs[key] = Organization(root / key, key, title)
-                for (name,) in db.execute("SELECT name FROM project WHERE org=?", (key,)):
-                    require((org.path / f"project-{name}.sqlite3").is_file(), "Missing project storage")
-                    org.add(name, existing=True)
+                self.orgs[key] = Organization(self.path, key, title)
+            for key, name in db.execute("SELECT org,name FROM project"):
+                scope = self.path.project(key, name)
+                scope.migrate(db, "project", existing=True)
+                require(db.execute("SELECT org,project FROM binding").fetchall() == [(key, name)],
+                        "Project identity mismatch")
+                self.orgs[key].entries[name] = Workspace(scope)
+        self.accounts = WebPasswords(self.path)
+
+    @staticmethod
+    def _empty(db):
+        return not db.execute("SELECT 1 FROM org UNION ALL SELECT 1 FROM password LIMIT 1").fetchone()
+
+    def needs_setup(self):
+        with self.path.connection() as db:
+            return self._empty(db)
+
+    def bootstrap(self, title, login, password):
+        """Create the first owner and project atomically, including the project schema."""
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,62}", login):
+            raise ValueError("Use lowercase letters, numbers, dots, underscores or hyphens. Start with a letter or number.")
+        if not 1 <= len(title) <= 100 or "\0" in title:
+            raise ValueError("Enter a workspace name.")
+        if not 12 <= len(password) <= 256:
+            raise ValueError("Passwords must contain 12 to 256 characters.")
+        salt = secrets.token_bytes(16)
+        digest = password_digest(password, salt)
+        key = secrets.token_hex(16)
+        project = "main"
+        scope = self.path.project(key, project)
+        with self.path.connection(write=True) as db:
+            # The catalog write lock serializes submissions from competing tabs.
+            if not self._empty(db):
+                return None
+            db.execute("INSERT INTO password (username,salt,digest) VALUES (?,?,?)", (login, salt, digest))
+            db.execute("INSERT INTO org VALUES (?,?)", (key, title))
+            db.execute("INSERT INTO member VALUES (?,?,?)", (key, login, login))
+            db.execute("INSERT INTO administrator VALUES (?,?)", (key, login))
+            db.execute("INSERT INTO project VALUES (?,?)", (key, project))
+            scope.migrate(db, "project", fresh=True)
+            db.execute("INSERT INTO binding VALUES(?,?)", (key, project))
+            Workspace.set_access(db, "@operator", login, "lead", None, None)
+        org = Organization(self.path, key, title)
+        org.entries[project] = Workspace(scope)
+        self.orgs[key] = org
+        return key
 
     def create(self, title):
         require(0 < len(title.strip()) <= 100)
         key = secrets.token_hex(16)
-        with connect(self.path) as db:
+        with self.path.connection(write=True) as db:
             db.execute("INSERT INTO org VALUES (?,?)", (key, title))
-            path = self.root / key
-            path.mkdir(mode=0o700)
-            with connect(path / "agents.sqlite3") as agents:
-                agents.execute("CREATE TABLE agent (login TEXT PRIMARY KEY,digest TEXT UNIQUE)")
-            self.orgs[key] = Organization(path, key, title)
+        self.orgs[key] = Organization(self.path, key, title)
         return key
 
     def project(self, key, name):
         require(isinstance(name, str) and re.fullmatch(SLUG, name) and name not in self.orgs[key].entries,
                 "Invalid or duplicate project")
-        with connect(self.path) as db:
+        return self._create_project(key, name)[0]
+
+    def _create_project(self, key, name, source=None):
+        scope = self.path.project(key, name)
+        before = None
+        with self.path.connection(write=True) as db:
             db.execute("INSERT INTO project VALUES (?,?)", (key, name))
-            return self.orgs[key].add(name)
+            scope.migrate(db, "project", fresh=True)
+            db.execute("INSERT INTO binding VALUES(?,?)", (key, name))
+            if source is not None:
+                from koordinator.sqlite_import import legacy_project
+                before = legacy_project(source, db)
+        store = self.orgs[key].entries[name] = Workspace(scope)
+        return store, before
 
     def import_copy(self, key, name, source):
-        from koordinator.rehearsal import snapshot
-        require(re.fullmatch(SLUG, name))
-        org = self.orgs[key]
-        with connect(self.path) as db:
-            db.execute("INSERT INTO project VALUES (?,?)", (key, name))
-            store, before = snapshot(source, org.path / f"project-{name}.sqlite3")
-            with store.connection(write=True) as target:
-                target.execute("UPDATE access SET enabled=0")
-            bind(store, key, name)
-            org.add(name, existing=True)
-        return before
+        require(re.fullmatch(SLUG, name) and isinstance(source, Path))
+        return self._create_project(key, name, source)[1]
 
     def memberships(self, username):
-        with connect(self.path) as db:
+        with self.path.connection() as db:
             return {key: login for key, login in db.execute(
                 "SELECT org,login FROM member WHERE username=?", (username,))
                 if key in self.orgs and (self.orgs[key].visible(login) or self.admin(key, login))}
 
     def admin(self, key, login):
-        with connect(self.path) as db:
+        with self.path.connection() as db:
             return bool(db.execute("SELECT 1 FROM administrator WHERE org=? AND login=?", (key, login)).fetchone())
 
     def administrator(self, key, login, enabled):
-        with connect(self.path) as db:
+        with self.path.connection(write=True) as db:
             require(db.execute("SELECT 1 FROM member WHERE org=? AND login=?", (key, login)).fetchone())
             if enabled:
-                db.execute("INSERT OR IGNORE INTO administrator VALUES(?,?)", (key, login))
+                db.execute("INSERT INTO administrator VALUES(?,?) ON CONFLICT DO NOTHING", (key, login))
             else:
                 db.execute("DELETE FROM administrator WHERE org=? AND login=?", (key, login))
 
     def people(self, key):
-        with connect(self.path) as db:
+        with self.path.connection() as db:
             return [r[0] for r in db.execute("SELECT login FROM member WHERE org=? ORDER BY login", (key,))]
 
     def grant(self, key, project, login, role, *, username=None, sponsor=None, expires=None):
         require(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", login))
         org = self.orgs[key]
         token = None
-        with connect(self.path) as db, connect(org.path / "agents.sqlite3") as agents:
-            db.execute("BEGIN IMMEDIATE")
+        with self.path.connection(write=True) as db:
             person = db.execute("SELECT username FROM member WHERE org=? AND login=?", (key, login)).fetchone()
-            agent = agents.execute("SELECT login FROM agent WHERE login=?", (login,)).fetchone()
+            agent = db.execute("SELECT login FROM agent WHERE org=? AND login=?", (key, login)).fetchone()
             if role == "agent":
                 require(not person and not username)
                 if not agent:
                     token = secrets.token_hex(32)
-                    agents.execute("INSERT INTO agent VALUES (?,?)", (login, hashlib.sha256(token.encode()).hexdigest()))
+                    db.execute("INSERT INTO agent VALUES (?,?,?)", (key, login, hashlib.sha256(token.encode()).hexdigest()))
             else:
-                require(not agent and username and self.accounts.version(username))
+                require(not agent and username and db.execute("SELECT 1 FROM password WHERE username=?", (username,)).fetchone())
                 if person:
                     require(person[0] == username)
                 else:
                     db.execute("INSERT INTO member VALUES (?,?,?)", (key, username, login))
-            org.entries[project].grant("@operator", login, role, sponsor, expires)
+            store = org.entries[project]
+            store.path.select(db, write=True)
+            store.set_access(db, "@operator", login, role, sponsor, expires)
         return token
 
     def revoke(self, key, project, login):
         store = self.orgs[key].entries[project]
-        with store.connection() as db:
+        with store.connection(write=True) as db:
             row = db.execute("SELECT * FROM access WHERE login=?", (login,)).fetchone()
             require(row)
-        store.grant("@operator", login, row["role"], row["sponsor"], row["expires"], enabled=False)
+            store.set_access(db, "@operator", login, row["role"], row["sponsor"], row["expires"], enabled=False)

@@ -1,6 +1,8 @@
 """Loopback-only multi-organization host. No legacy credentials or DB discovery."""
 import secrets
-from contextlib import AsyncExitStack, asynccontextmanager
+
+import anyio
+from contextlib import asynccontextmanager
 from html import escape
 from time import time
 
@@ -9,26 +11,39 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from koordinator.dashboard import HEADERS, dashboard, dashboard_asset, login_page
+from koordinator.i18n import localized, tr
+from koordinator.dashboard import HEADERS, dashboard, dashboard_asset, login_page, setup_page
 from koordinator.dashboard_views import page
 from koordinator.server import create_app
 
 
-def portal(directory, port):
+def portal(directory, port, *, setup=None):
     host = f"127.0.0.1:{port}"
     origin = f"http://{host}"
     accounts = directory.accounts
     sessions = {}
     cookie = f"coordinator_{port}"
-    services = {key: create_app(org, {}, origin + "/mcp", port, passwords=accounts, workspace=True)
-                for key, org in directory.orgs.items()}
+    services = {}
+    setup_open = bool(setup) and directory.needs_setup()
+
+    async def serve_org(org, *, task_status):
+        service, manager = create_app(org, {}, origin + "/mcp", port, passwords=accounts, workspace=True)
+        async with manager.run():
+            services[org.key] = service
+            task_status.started()
+            await anyio.sleep_forever()
 
     @asynccontextmanager
     async def lifespan(app):
-        async with AsyncExitStack() as stack:
-            for _, manager in services.values():
-                await stack.enter_async_context(manager.run())
-            yield
+        # Managers must enter and exit their cancel scopes in the same task.
+        async with anyio.create_task_group() as group:
+            app.state.managers = group
+            for org in directory.orgs.values():
+                await group.start(serve_org, org)
+            try:
+                yield
+            finally:
+                group.cancel_scope.cancel()
 
     def redirect(path, sid=None):
         response = RedirectResponse(path, 303, headers=HEADERS)
@@ -39,6 +54,7 @@ def portal(directory, port):
         return response
 
     async def web(request: Request):
+        nonlocal setup_open
         key = request.path_params.get("key")
         sid = request.cookies.get(cookie)
         session = sessions.get(sid)
@@ -46,8 +62,27 @@ def portal(directory, port):
             sessions.pop(sid, None)
             session = None
         if key is None:
+            can_setup = setup_open and secrets.compare_digest(
+                request.query_params.get("setup", "").encode(), setup.encode())
             if request.method == "POST":
                 async with request.form(max_fields=4, max_files=0) as form:
+                    if form.get("action") == "setup":
+                        if not can_setup:
+                            return Response(status_code=409)
+                        title = form.get("title", "").strip()
+                        name = form.get("username", "").strip().lower()
+                        try:
+                            selected = await anyio.to_thread.run_sync(
+                                directory.bootstrap, title, name, form.get("password", ""))
+                        except ValueError as exc:
+                            return setup_page(title, name, str(exc))
+                        setup_open = False
+                        if not selected:
+                            return Response(status_code=409)
+                        await app.state.managers.start(serve_org, directory.orgs[selected])
+                        sid = secrets.token_urlsafe(32)
+                        sessions[sid] = dict(name=name, version=1, until=time()+28800, active=selected, local={})
+                        return redirect(f"/w/{selected}/", sid)
                     if form.get("action") == "logout":
                         sessions.pop(sid, None)
                         return redirect("/")
@@ -71,18 +106,18 @@ def portal(directory, port):
                     sessions[sid] = dict(name=name, version=version, until=time()+28800, active=None)
                     return redirect("/", sid)
             if not session:
-                return login_page()
+                return setup_page() if can_setup else login_page()
             buttons = "".join(
                 f'<button name="key" class="button primary" value="{k}">{escape(directory.orgs[k].title)}</button>'
                 for k in directory.memberships(session["name"]))
             return HTMLResponse(page(f"""
                 <main class="login"><aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
-                <p>Перед переключением сохраните изменения. Старые вкладки потеряют доступ.</p></aside>
-                <section class="login-card"><h1>Мои организации</h1>
+                <p>{tr('Save changes before switching. Other tabs will lose access.')}</p></aside>
+                <section class="login-card"><h1>{tr('My organizations')}</h1>
                 <form method="post"><input type="hidden" name="action" value="switch">
-                {buttons or 'Нет доступных организаций'}</form>
-                <form method="post"><button class="button" name="action" value="logout">Выйти</button></form>
-                </section></main>""", "Организации", "login-page"), headers=HEADERS)
+                {buttons or tr('No organizations available')}</form>
+                <form method="post"><button class="button" name="action" value="logout">{tr('Sign out')}</button></form>
+                </section></main>""", tr('Organizations'), "login-page"), headers=HEADERS)
         if not session or session.get("active") != key:
             return denied()
         alias = directory.memberships(session["name"]).get(key)
@@ -120,8 +155,8 @@ def portal(directory, port):
         return response
 
     def denied():
-        return HTMLResponse(page('<main class="login-card"><h1>Сессия недоступна</h1>'
-                                 '<a href="/">Выбрать организацию</a></main>'), 404, headers=HEADERS)
+        return HTMLResponse(page(f'<main class="login-card"><h1>{tr('Session unavailable')}</h1>'
+                                 f'<a href="/">{tr('Choose organization')}</a></main>'), 404, headers=HEADERS)
 
     app = Starlette(routes=[Route("/", web, methods=["GET", "POST"]),
                             Route("/w/{key}/", web, methods=["GET", "POST"]),
@@ -138,9 +173,9 @@ def portal(directory, port):
                 service = services.get(path[2])
                 if not service:
                     return await Response(status_code=401)(scope, receive, send)
-                return await service[0](dict(scope, path="/mcp", raw_path=b"/mcp"), receive, send)
+                return await service(dict(scope, path="/mcp", raw_path=b"/mcp"), receive, send)
             if scope["method"] == "POST" and headers.get(b"origin") != origin.encode():
                 return await Response(status_code=403)(scope, receive, send)
         return await app(scope, receive, send)
 
-    return dispatch
+    return localized(dispatch)

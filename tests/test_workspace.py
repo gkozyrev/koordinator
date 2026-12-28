@@ -5,17 +5,19 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
+import psycopg
 from starlette.testclient import TestClient
 
 from koordinator.directory import Directory
 from koordinator.portal import portal
 from koordinator.rehearsal import manifest, rehearse
 from koordinator.store import CoordinationError, Store
+from tests.pg_case import PostgresCase
 
 DETAILS = dict(summary="work", areas=["api"], merge_requests=[], blocker=None)
 
 
-class Teams(unittest.TestCase):
+class Teams(PostgresCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -30,6 +32,27 @@ class Teams(unittest.TestCase):
         self.worker = self.db.bind("worker")
         self.lead = self.db.bind("lead")
         self.worker.claim("worker", "one", DETAILS)
+
+    def test_inbox_follows_the_next_participant(self):
+        viewer = self.db.bind("viewer")
+        question = self.worker.ask("worker", "one", None, "api", "ok?", recipient="lead")["question"]
+        self.assertEqual(self.lead.inbox()["questions"], [question])
+        self.assertEqual(self.worker.inbox()["questions"], [])
+        self.assertEqual(viewer.inbox()["questions"], [])
+        self.lead.respond("lead", question["id"], "reply", "ok")
+        self.assertEqual(self.lead.inbox()["questions"], [])
+        self.assertEqual(self.worker.inbox()["questions"][0]["reply"], "ok")
+        self.worker.respond("worker", question["id"], "close", "agreed")
+        self.assertEqual(self.worker.inbox()["questions"], [])
+        self.lead.apply("process", "Review", "Draft")
+        self.lead.apply("publish", "1")
+        self.lead.apply("start", "one", ref=1)
+        self.worker.apply("submit", "one", "proof", 1)
+        self.assertEqual(self.lead.inbox()["reviews"][0]["evidence"], "proof")
+        self.assertEqual(self.worker.inbox()["reviews"], [])
+        self.assertEqual(viewer.inbox()["reviews"], [])
+        self.lead.apply("approve", "one", "ok", 2)
+        self.assertEqual(self.lead.inbox()["reviews"], [])
 
     def test_decisions(self):
         self.lead.apply("process", "Review", "Draft\nRelease")
@@ -96,7 +119,7 @@ class Teams(unittest.TestCase):
         self.assertEqual(new.orgs[self.a].members("old"), [])
         with self.assertRaises(CoordinationError):
             new.import_copy(self.b, "old", new.orgs[self.a].entries["old"].path)
-        with self.assertRaises(sqlite3.IntegrityError):
+        with self.assertRaises(psycopg.IntegrityError):
             new.import_copy(self.a, "old", old)
         with self.other.connection(write=True) as db:
             db.execute("UPDATE binding SET org=?", (self.a,))
@@ -114,9 +137,9 @@ class Teams(unittest.TestCase):
         with TestClient(portal(Directory(self.root), 8877), base_url=origin, headers={"Origin": origin}) as c:
             self.assertEqual(c.post("/", data=dict(username="human", password=password)).status_code, 200)
             first = c.post("/", data=dict(action="switch", key=self.a))
-            self.assertIn("Процессы и знания", first.text)
+            self.assertIn("Workflows and knowledge", first.text)
             self.assertNotIn("unique-beta", first.text)
-            self.assertIn("Журнал", c.get(f"/w/{self.a}/?view=office").text)
+            self.assertIn("Activity log", c.get(f"/w/{self.a}/?view=office").text)
             self.assertIn("unique-beta", c.post("/", data=dict(action="switch", key=self.b)).text)
             self.assertEqual(c.post(f"/w/{self.a}/", data=dict(action="claim")).status_code, 404)
             d.revoke(self.b, "pilot", "person")

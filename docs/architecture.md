@@ -1,16 +1,20 @@
 # Architecture
 
-[Overview](../README.md) · [Operator guide](LOCAL_RU.md) · [Security](../SECURITY.md)
+[Overview](../README.md) · [Operator guide](LOCAL.md) · [Security](../SECURITY.md)
 
 ## Runtime modes
 
 | Entry point | Purpose | Default storage |
 | --- | --- | --- |
-| `python local.py serve` | Organization selector, project roles, web UI and MCP | `.local-coordinator/` under the working directory |
+| `python local.py serve` | Organization selector, project roles, web UI and MCP | PostgreSQL via `KOORDINATOR_DSN` |
 | `python server.py` | Original project server with environment-based credentials | `coordination.sqlite3` beside the root script, overridable with `COORDINATION_DB` |
 | `python server.py` with `COORDINATION_LEGACY_ORG` | Compatibility bridge for a copy of one organization's data | Existing project databases plus a binding manifest |
 
-Compose runs the second entry point with a mounted data directory. It expects `COORDINATION_REVISION`, `COORDINATION_ENV_FILE` and `COORDINATION_DATA_DIR`. The process runs as UID/GID 1000 and needs write access to the mount. Without `projects.json` the original mode shares a default project among configured accounts. Use the [migration rehearsal](LOCAL_RU.md#репетиция-перехода) before enabling the bridge.
+Compose runs the portal and PostgreSQL on a private network. See [setup and migration](POSTGRES.md). The two server.py modes retain SQLite for compatibility.
+
+The resolved `--root` path (default `/koordinator`) identifies a catalog schema. It holds passwords, session key, memberships, administrator grants, organization-scoped agent digests and the project registry. Each project schema derives from the catalog, organization key and project slug. Startup validates each binding. Transactions set a local search path and use a consistent snapshot for reads. Writers acquire a transaction advisory lock per project before checking revisions and rights. Grants lock the catalog first and update identities, permissions and events atomically. Separate projects can write concurrently.
+
+Schemas isolate application queries within one database role. For independent trust boundaries use separate databases and roles. The portal still keeps sessions and routing in memory. Restart after external provisioning. Horizontal scaling requires shared sessions, registry refresh and connection capacity planning.
 
 ## Organization workspace
 
@@ -23,7 +27,7 @@ flowchart LR
     Web --> Workspace
     MCP --> Workspace
     Workspace --> Store
-    Workspace --> DB[(Project SQLite)]
+    Workspace --> DB[(Project schema in PostgreSQL)]
     Store --> DB
 ```
 

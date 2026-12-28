@@ -1,10 +1,14 @@
 # Koordinator agent guide
 
-Koordinator is a local workspace for people and AI agents. Use Python 3.12 from the repository root. The web UI is in Russian. The commands below target macOS and Linux.
+## Default installation
+
+Use [START.md](START.md) on the intended Docker host with Compose 2.23.1+. Check release availability first. Before the first public release, follow [the source build](START.md#from-source) and keep KOORDINATOR_VERSION=local for subsequent commands. For stable releases, download the standalone compose.yaml release asset into an empty directory and run `docker compose up -d --wait`. The repository file references local scripts. The release asset embeds them. No host Python, database, demo seed or environment file is required. Leave the private setup link and password entry to the owner. Never copy secrets or unredacted logs into chat. Verify the loopback login page and both service health checks. Keep the same Compose project and both named volumes on restart. For release image updates review release notes and back up first, then run `docker compose pull && docker compose up -d --wait`.
+
+English is the default. Choose Русский in the browser or use `--lang ru demo` for Russian sample content. The following manual steps are for development and sample data only.
 
 ## Run the sample workspace
 
-Use an existing checkout if available. Otherwise clone `https://github.com/gkozyrev/koordinator.git` and enter `koordinator/`. Use the organization CLI below. Docker Compose starts the older project-only server.
+Use an existing checkout if available. Otherwise clone `https://github.com/gkozyrev/koordinator.git` and enter `koordinator/`. Use the organization CLI below. The Compose configuration includes PostgreSQL.
 
 1. Reuse an existing Python 3.12 virtual environment or create one with `python3.12 -m venv .venv`.
 
@@ -13,11 +17,12 @@ Use an existing checkout if available. Otherwise clone `https://github.com/gkozy
    .venv/bin/python -m pip check
    ```
 
-2. For a fresh demo, create a private directory outside the checkout. Keep its path for the next commands and for restarts.
+2. Set `KOORDINATOR_DSN` for a dedicated local PostgreSQL database as described in the [operator guide](docs/LOCAL.md). For a fresh demo, create a private directory outside the checkout. Keep its path for the next commands and for restarts.
 
    ```sh
    demo_root=$(mktemp -d "$HOME/koordinator-demo.XXXXXXXX")
    printf 'Demo directory: %s\n' "$demo_root"
+   .venv/bin/python local.py --root "$demo_root" migrate
    .venv/bin/python local.py --root "$demo_root" demo
    ```
 
@@ -32,18 +37,18 @@ Use an existing checkout if available. Otherwise clone `https://github.com/gkozy
 4. Verify the server started, then check the login page and the browser assets in another terminal. If the port is occupied, choose a free port and update all URLs. Keep this preview on loopback with sample data.
 
    ```sh
-   for path in / /assets/app.css /assets/app.js /assets/mark-accent.svg /assets/favicon.svg; do
+   for path in / /assets/app.css /assets/app.js /assets/mark-accent.svg /assets/favicon.svg /assets/logo-light.svg; do
      curl -fsS -o /dev/null -w "%{http_code} $path\n" "http://127.0.0.1:8877$path"
    done
    ```
 
-   Expect five HTTP 200 responses. Report the URL, workspace path and how to stop the server (Ctrl+C). Explain the review exercise in the user's language.
+   Expect six HTTP 200 responses. Report the URL, workspace path and how to stop the server (Ctrl+C). Explain the review exercise in the user's language.
 
-5. Sign in as `demo`, select **Мастерская**, open **Процессы и знания** and submit the first step of `pilot-1`. In another browser profile, sign in as `review` to approve or return it. The campaign in the README is illustrative. The demo seeds a review exercise.
+5. Sign in as `demo`, select **Studio**, open **Review** and submit the first step of `pilot-1`. In another browser profile, sign in as `review` to approve or return it. The campaign in the README is illustrative. The demo seeds a review exercise.
 
 ## Connect an MCP client
 
-Starting the demo does not grant MCP access. For a requested connection, use [agent provisioning](docs/LOCAL_RU.md#агент) with the actual organization, project and sponsor. Use `local.py --root "$demo_root" list` via the virtual environment to find organization keys. The endpoint is `http://127.0.0.1:8877/w/<organization-key>/mcp`. Use the client's secret store for the Bearer token. Pass the project explicitly. Check access with `project_overview`. The agent role cannot read attachments or approve work.
+Starting the demo does not grant MCP access. For a requested connection, use [agent provisioning](docs/LOCAL.md#connect-an-agent) with the actual organization, project and sponsor. Use `local.py --root "$demo_root" list` via the virtual environment to find organization keys. The endpoint is `http://127.0.0.1:8877/w/<organization-key>/mcp`. Use the client's secret store for the Bearer token. Pass the project explicitly. Check access with `project_overview`. The agent role cannot read attachments or approve work.
 
 ## Work on the code
 
@@ -53,7 +58,10 @@ Starting the demo does not grant MCP access. For a requested connection, use [ag
 | Browser routing, views and forms | `koordinator/portal.py`, `dashboard.py`, `dashboard_views.py`, `office.py`, `browser_actions.py` |
 | CSS and JavaScript | `koordinator/assets/` served directly without a build |
 | MCP and validation | `koordinator/server.py`, `schemas.py` |
-| Permissions, processes and SQLite | `koordinator/workspace.py`, `store.py` |
-| Legacy data | `koordinator/compatibility.py`, `rehearsal.py` and the [migration guide](docs/LOCAL_RU.md#репетиция-перехода) |
+| Permissions, processes and storage | `koordinator/workspace.py`, `store.py` |
+| PostgreSQL and full workspace imports | `koordinator/postgres.py`, `migrations/`, `sqlite_import.py` and [installation and rollback](docs/POSTGRES.md) |
+| Legacy data | `koordinator/compatibility.py`, `rehearsal.py` and the [migration guide](docs/LOCAL.md#migration) |
 
-Run `.venv/bin/python -m unittest discover -v` and `git diff --check`. The tests use temporary databases and loopback sockets. For changes to permissions, cover both browser and MCP access. See [architecture](docs/architecture.md) for runtime boundaries and [roadmap](docs/roadmap.md) for planned capabilities.
+After dependency changes refresh the image lock with `uv pip compile --python-version 3.12 --universal --generate-hashes --no-header --output-file requirements.lock requirements.txt`.
+
+Run `.venv/bin/python -m unittest discover -v` and `git diff --check`. Set `KOORDINATOR_TEST_DSN` to a disposable PostgreSQL database for integration tests. Without this variable the PostgreSQL suites skip. Tests leave schemas in the disposable database and use loopback sockets. Append numbered SQL migrations without changing applied checksums. For changes to permissions, cover both browser and MCP access. See [architecture](docs/architecture.md) for runtime boundaries and [roadmap](docs/roadmap.md) for planned capabilities.

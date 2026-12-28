@@ -1,3 +1,10 @@
+const updated = document.querySelector('[data-updated]');
+document.querySelector('[data-language]')?.addEventListener('change', event => {
+  const language = event.target.value;
+  document.cookie = `koordinator_lang=${language}; Path=/; Max-Age=31536000; SameSite=Lax`;
+  location.replace(location.href.split('#')[0]);
+});
+
 const main = document.querySelector('[data-live]');
 document.querySelector('#project')?.addEventListener('change', event => event.target.form.submit());
 document.addEventListener('input', event => {
@@ -8,12 +15,16 @@ setTimeout(() => document.querySelector('[data-flash]:not(.failure)')?.remove(),
 
 const dialog = document.querySelector('#new-task');
 
-document.querySelectorAll('[data-open-task]').forEach(button => {
-  button.addEventListener('click', () => dialog?.showModal());
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-open-task]')) dialog?.showModal();
 });
 dialog?.querySelector('[data-close]').addEventListener('click', () => dialog.close());
 
 if (main) {
+  const active = main.querySelector('.queue a[aria-current]');
+  if (active && matchMedia('(min-width: 761px)').matches) {
+    active.scrollIntoView({ block: 'nearest' });
+  }
   const canRefresh = () =>
     !document.hidden &&
     !dialog?.open &&
@@ -29,11 +40,30 @@ if (main) {
       const next = new DOMParser().parseFromString(await response.text(), 'text/html');
       const fresh = next.querySelector('[data-live]');
       if (fresh && canRefresh()) {
-        main.replaceChildren(...fresh.childNodes);
-        document.querySelector('[data-updated]').textContent = 'Только что';
+        if (!main.isEqualNode(fresh)) {
+          const selected = '.queue a[aria-current]';
+          const sameItem = main.querySelector(selected)?.href === fresh.querySelector(selected)?.href;
+          const listOffset = main.querySelector('.queue')?.scrollTop;
+          const textOffset = main.querySelector('.reader')?.scrollTop;
+          main.replaceChildren(...fresh.childNodes);
+          if (listOffset) main.querySelector('.queue')?.scrollTo(0, listOffset);
+          if (sameItem && textOffset) main.querySelector('.reader')?.scrollTo(0, textOffset);
+        }
+        updated.textContent = updated.dataset.fresh;
       }
     } catch {
-      if (canRefresh()) document.querySelector('[data-updated]').textContent = 'Нет связи';
+      if (canRefresh()) updated.textContent = updated.dataset.offline;
     }
   }, 12000);
 }
+
+const more = document.querySelector('.more');
+document.addEventListener('click', event => {
+  if (more?.open && !event.target.closest('.rail')) more.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && more?.open) {
+    more.open = false;
+    more.querySelector('summary').focus();
+  }
+});

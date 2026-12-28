@@ -3,10 +3,13 @@ import hashlib
 import hmac
 import secrets
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from starlette.concurrency import run_in_threadpool
+
+from koordinator.i18n import tr
+from koordinator.postgres import Scope
 
 
 def password_digest(password: str, salt: bytes) -> bytes:
@@ -14,27 +17,34 @@ def password_digest(password: str, salt: bytes) -> bytes:
 
 
 class WebPasswords:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path | Scope):
         self.path = path
         self.hash_workers = asyncio.Semaphore(2)
-        with closing(self.connect()) as db, db:
-            db.execute("""
-                CREATE TABLE IF NOT EXISTS password (
-                    username TEXT PRIMARY KEY,
-                    salt BLOB NOT NULL,
-                    digest BLOB NOT NULL,
-                    version INTEGER NOT NULL DEFAULT 1
-                )
-            """)
-            db.execute("CREATE TABLE IF NOT EXISTS session_key (id INTEGER PRIMARY KEY, secret TEXT NOT NULL)")
-            db.execute("INSERT OR IGNORE INTO session_key (id, secret) VALUES (1, ?)", (secrets.token_hex(32),))
+        with self.connection(write=True) as db:
+            if not isinstance(path, Scope):
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS password (
+                        username TEXT PRIMARY KEY,
+                        salt BLOB NOT NULL,
+                        digest BLOB NOT NULL,
+                        version INTEGER NOT NULL DEFAULT 1
+                    )
+                """)
+                db.execute("CREATE TABLE IF NOT EXISTS session_key (id INTEGER PRIMARY KEY, secret TEXT NOT NULL)")
+            db.execute("INSERT INTO session_key (id, secret) VALUES (1, ?) ON CONFLICT DO NOTHING", (secrets.token_hex(32),))
             self.session_key = db.execute("SELECT secret FROM session_key WHERE id = 1").fetchone()[0]
 
-    def connect(self):
-        return sqlite3.connect(self.path, timeout=5)
+    @contextmanager
+    def connection(self, *, write=False):
+        if isinstance(self.path, Scope):
+            with self.path.connection(write=write) as db:
+                yield db
+        else:
+            with closing(sqlite3.connect(self.path, timeout=5)) as db, db:
+                yield db
 
     def get(self, user):
-        with closing(self.connect()) as db:
+        with self.connection() as db:
             return db.execute("SELECT salt, digest, version FROM password WHERE username = ?", (user,)).fetchone()
 
     def version(self, user):
@@ -56,10 +66,10 @@ class WebPasswords:
 
     def save(self, user, password, previous_version=None):
         if not isinstance(password, str) or not 12 <= len(password) <= 256:
-            raise ValueError("Пароль должен содержать от 12 до 256 символов.")
+            raise ValueError(tr('Passwords must contain 12 to 256 characters.'))
         salt = secrets.token_bytes(16)
         digest = password_digest(password, salt)
-        with closing(self.connect()) as db, db:
+        with self.connection(write=True) as db:
             if previous_version is None:
                 record = db.execute(
                     "INSERT INTO password (username, salt, digest) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
@@ -74,7 +84,7 @@ class WebPasswords:
                 )
                 version = previous_version + 1
             if record.rowcount != 1:
-                raise ValueError("Пароль уже настроен или был изменён в другой сессии.")
+                raise ValueError(tr('The password was already set or changed in another session.'))
         return version
 
 

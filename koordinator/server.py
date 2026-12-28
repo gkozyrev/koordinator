@@ -18,6 +18,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
 from starlette.types import Receive, Scope, Send
 
+from koordinator.i18n import localized
 from koordinator.accounts import WebPasswords
 from koordinator.dashboard import dashboard, dashboard_asset
 from koordinator.projects import Projects, require_colleague
@@ -306,7 +307,7 @@ def create_app(
         else:
             await local_browser(scope, receive, send)
 
-    return dispatch
+    return localized(dispatch)
 
 
 def main():

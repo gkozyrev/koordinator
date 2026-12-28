@@ -7,6 +7,7 @@ from starlette.datastructures import UploadFile
 from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
+from koordinator.i18n import tr
 from koordinator.browser_actions import submit
 from koordinator.dashboard_views import VIEWS, app_page, is_markdown, page
 from koordinator.store import MAX_ATTACHMENT_BYTES, CoordinationError
@@ -16,7 +17,7 @@ HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": (
-        "default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+        "default-src 'none'; font-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; "
         "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
     ),
     "Referrer-Policy": "same-origin",
@@ -25,7 +26,8 @@ HEADERS = {
 
 async def dashboard_asset(request: Request):
     name = request.path_params["asset"]
-    if name not in {"app.css", "app.js", "favicon.svg", "mark-accent.svg"}:
+    if name not in {"app.css", "app.js", "favicon.svg", "mark-accent.svg", "logo-light.svg",
+                    "plex-latin.woff2", "plex-cyrillic.woff2", "plex-OFL.txt"}:
         return Response(status_code=404)
     return FileResponse(
         Path(__file__).with_name("assets") / name,
@@ -33,20 +35,39 @@ async def dashboard_asset(request: Request):
     )
 
 
+def setup_page(title="", username="", error=""):
+    alert = f'<p class="flash failure" role="alert">{escape(tr(error))}</p>' if error else ""
+    body = f"""
+<main class="login">
+<aside class="login-brand"><strong>Koordinator</strong>
+<p>{tr('Your first project and admin account will be ready when you sign in.')}</p></aside>
+<section class="login-card">
+<h1>{tr('Create your workspace')}</h1>{alert}
+<form method="post">
+<input type="hidden" name="action" value="setup">
+<label>{tr('Workspace name')}<input name="title" value="{escape(title)}" autocomplete="organization" required maxlength="100"></label>
+<label>{tr('Username')}<input name="username" value="{escape(username)}" autocomplete="username" autocapitalize="none" required maxlength="63"></label>
+<label>{tr('Password')}<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="256" placeholder="{tr('At least 12 characters')}"></label>
+<button class="button primary">{tr('Create workspace')}</button>
+</form></section></main>"""
+    return HTMLResponse(page(body, tr('Create your workspace'), "login-page"),
+                        status_code=422 if error else 200, headers=HEADERS)
+
+
 def login_page(invalid=False):
-    error = '<p class="flash failure" role="alert">Проверь логин и пароль.</p>' if invalid else ""
+    error = f'<p class="flash failure" role="alert">{tr('Check your username and password.')}</p>' if invalid else ""
     body = f"""
 <main class="login">
 <aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
-<p><span lang="en">Your team talks.<br>Your AI agents<br>should too.</span></p></aside>
+<p>{tr('Shared tasks.')}<br>{tr('Shared decisions.')}</p></aside>
 <section class="login-card">
-<h1>Вход</h1>{error}
+<h1>{tr('Sign in')}</h1>{error}
 <form method="post">
-<label>Логин<input name="username" autocomplete="username" required maxlength="63"></label>
-<label>Пароль<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-<button class="button primary">Войти</button>
+<label>{tr('Username')}<input name="username" autocomplete="username" required maxlength="63"></label>
+<label>{tr('Password')}<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+<button class="button primary">{tr('Log in')}</button>
 </form></section></main>"""
-    return HTMLResponse(page(body, "Вход", "login-page"), status_code=403 if invalid else 200, headers=HEADERS)
+    return HTMLResponse(page(body, tr('Sign in'), "login-page"), status_code=403 if invalid else 200, headers=HEADERS)
 
 
 def password_page(user, project, error=""):
@@ -57,15 +78,15 @@ def password_page(user, project, error=""):
 <aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
 <p>{escape(user)}</p></aside>
 <section class="login-card">
-<h1>Сменить пароль</h1>{banner}
+<h1>{tr('Change password')}</h1>{banner}
 <form method="post">
 <input type="hidden" name="action" value="password">
-<label>Текущий пароль<input name="current" type="password" autocomplete="current-password" required maxlength="256"></label>
-<label>Новый пароль<input name="replacement" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
-<label>Повтори новый пароль<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
-<button class="button primary">Сохранить</button>
-</form><p class="account-back"><a href="{escape(back)}">Вернуться к задачам</a></p></section></main>"""
-    return HTMLResponse(page(body, "Смена пароля", "login-page"), status_code=422 if error else 200, headers=HEADERS)
+<label>{tr('Current password')}<input name="current" type="password" autocomplete="current-password" required maxlength="256"></label>
+<label>{tr('New password')}<input name="replacement" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
+<label>{tr('Repeat new password')}<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
+<button class="button primary">{tr('Save')}</button>
+</form><p class="account-back"><a href="{escape(back)}">{tr('Back to tasks')}</a></p></section></main>"""
+    return HTMLResponse(page(body, tr('Change your password'), "login-page"), status_code=422 if error else 200, headers=HEADERS)
 
 
 async def dashboard(request: Request, projects, passwords, public_origins, public_users, decision_owners, *, identity=None):
@@ -111,7 +132,7 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
 
     available = projects.visible(user)
     if not available:
-        return Response("Нет доступных проектов.", status_code=403, headers=HEADERS)
+        return Response(tr('No projects available.'), status_code=403, headers=HEADERS)
     params = request.query_params
     error = ""
     try:
@@ -119,18 +140,18 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
         members = projects.members(project)
         if identity and (params.get("view") == "office" or (form and form.get("action") == "office")):
             from koordinator.office import office
-            return office(store, project, projects.title, form, params, HEADERS)
+            return office(store, project, projects.title, form, params, HEADERS, available, request.scope.get("org_admin"))
         if form is not None and form.get("action") == "password":
             if await passwords.authenticate(identity or user, form.get("current")) != version:
-                return password_page(user, project, "Текущий пароль не подошёл.")
+                return password_page(user, project, tr('Incorrect current password.'))
             replacement = form.get("replacement")
             if replacement != form.get("confirmation"):
-                return password_page(user, project, "Новые пароли не совпадают.")
+                return password_page(user, project, tr('New passwords do not match.'))
             try:
                 updated = await passwords.change(identity or user, replacement, version)
             except ValueError as failure:
                 return password_page(user, project, str(failure))
-            request.session.update(version=updated, notice="Пароль изменён.")
+            request.session.update(version=updated, notice=tr('Password changed.'))
             return RedirectResponse("/?" + urlencode({"project": project}), status_code=303, headers=HEADERS)
         if params.get("account") == "1" and form is None:
             return password_page(user, project)
@@ -167,31 +188,37 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
             try:
                 destination, notice = submit(store, user, form, members=members, may_close=may_close)
             except ValidationError:
-                error = "Проверь поля. ID и области используют латинские буквы, цифры и допустимые знаки. Для MR укажи полную ссылку GitLab."
+                error = tr('Check the fields. Use Latin letters, digits and supported symbols for IDs and areas. Enter a full GitLab merge request URL.')
             except CoordinationError as failure:
-                error = str(failure)
+                error = tr(str(failure))
             else:
+                if identity and form.get("inbox") and form.get("action") in ("reply", "close"):
+                    destination = {"view": "inbox"}
                 request.session["notice"] = notice
                 return RedirectResponse("/?" + urlencode({"project": project, **destination}),
                                         status_code=303, headers=HEADERS)
     except CoordinationError:
         return Response(status_code=404, headers=HEADERS)
 
-    view = "questions" if question else params.get("view", "tasks")
-    if view not in VIEWS:
+    default = "inbox" if identity and not any(k in params for k in ("q", "owner", "status")) else "tasks"
+    view = "questions" if question else "tasks" if detail else params.get("view", default)
+    if view not in VIEWS or (view == "inbox" and not identity):
         view = "tasks"
-    snapshot = store.snapshot(user, completed=view == "archive" and detail is None)
+    snapshot = store.inbox() if view == "inbox" else store.snapshot(user, completed=view == "archive")
+    if view == "decisions" and not detail:
+        snapshot["questions"] = store.decisions()
+    if view == "overlaps" and not detail:
+        snapshot["decisions"] = store.decisions()
     notice = request.session.pop("notice", "")
-    navigation_html = ""
+    organization = None
     permissions = None
     if identity:
-        from koordinator.office import navigation
-        navigation_html = navigation(project, projects.title)
-        if request.scope.get("org_admin"):
-            navigation_html += '<a href="team">Управление доступом</a>'
+        organization = (projects.title, request.scope.get("org_admin"))
         permissions = store.permissions()
+        if detail:
+            detail["review"] = store.has_run(task_id)
     body = app_page(project, available, user, snapshot, view, detail, params.get("q", "")[:120],
                     params.get("owner", ""), params.get("status", ""), params.get("edit") == "1", notice, error,
                     question=question, materials=materials, preview=preview, may_close=may_close, members=members,
-                    navigation=navigation_html, permissions=permissions)
+                    organization=organization, permissions=permissions, focus=params.get("focus"))
     return HTMLResponse(body, status_code=422 if error else 200, headers=HEADERS)

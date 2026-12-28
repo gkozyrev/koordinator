@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
+from koordinator.postgres import Scope
+
 
 QUESTION_SCHEMA = """
     CREATE TABLE IF NOT EXISTS question (
@@ -37,8 +39,10 @@ class CoordinationError(Exception):
 
 
 class Store:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path | Scope):
         self.path = path
+        if isinstance(path, Scope):
+            return
         with self.connection() as db:
             db.executescript("""
                 PRAGMA journal_mode = WAL;
@@ -82,6 +86,10 @@ class Store:
 
     @contextmanager
     def connection(self, *, write=False):
+        if isinstance(self.path, Scope):
+            with self.path.connection(write=write) as db:
+                yield db
+            return
         db = sqlite3.connect(self.path, timeout=5)
         db.row_factory = sqlite3.Row
         try:
@@ -192,10 +200,12 @@ class Store:
                 raise CoordinationError("Unknown checklist item.")
             if checklist[index]["done"] != done:
                 checklist[index]["done"] = done
+                details = json.loads(db.execute("SELECT details FROM task WHERE id=?", (task_id,)).fetchone()[0])
+                details["checklist"] = checklist
                 db.execute(
-                    "UPDATE task SET details = json_set(details, '$.checklist', json(?)), "
+                    "UPDATE task SET details = ?, "
                     "revision = revision + 1, updated_at = ? WHERE id = ?",
-                    (json.dumps(checklist), timestamp(), task_id),
+                    (json.dumps(details), timestamp(), task_id),
                 )
             return {"task": self.task(db, task_id)}
 
@@ -215,7 +225,7 @@ class Store:
                 count = db.execute("SELECT count(*) FROM task_attachment WHERE task_id = ?", (task_id,)).fetchone()[0]
                 if count >= MAX_ATTACHMENTS:
                     raise CoordinationError("A task can have at most 20 attachments.")
-                db.execute("INSERT INTO task_attachment VALUES (?, ?, ?, ?, ?, ?)",
+                db.execute("INSERT INTO task_attachment(task_id,id,name,media_type,size,content) VALUES (?, ?, ?, ?, ?, ?)",
                            (task_id, attachment_id, name, media_type, size, content))
                 db.execute("UPDATE task SET revision = revision + 1, updated_at = ? WHERE id = ?",
                            (timestamp(), task_id))
@@ -224,7 +234,8 @@ class Store:
     @staticmethod
     def attachments(db, task_id):
         rows = db.execute(
-            "SELECT id, name, media_type, size FROM task_attachment WHERE task_id = ? ORDER BY rowid",
+            "SELECT id, name, media_type, size FROM task_attachment WHERE task_id = ? ORDER BY " +
+            ("rowid" if isinstance(db, sqlite3.Connection) else "position"),
             (task_id,),
         )
         return [dict(row) for row in rows]
@@ -281,6 +292,12 @@ class Store:
                 (*pair, area),
             ).fetchone()
             return {"created": cursor.rowcount == 1, "question": self.public_question(row)}
+
+    def decisions(self):
+        with self.connection() as db:
+            return [self.public_question(row) for row in db.execute(
+                "SELECT * FROM question WHERE decision IS NOT NULL ORDER BY updated_at DESC, id DESC"
+            )]
 
     def question(self, question_id):
         with self.connection() as db:
