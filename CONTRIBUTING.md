@@ -1,6 +1,6 @@
 # Contributing to Koordinator
 
-Start with the [local demo](README.md#quick-start) and [architecture guide](docs/architecture.md). Keep user-facing text consistent with the Russian interface. Update the [operator guide](docs/LOCAL_RU.md) for CLI changes.
+Start with the [local demo](AGENTS.md#run-the-sample-workspace) and [architecture guide](docs/architecture.md). Keep user-facing text consistent with the Russian interface. Update the [operator guide](docs/LOCAL_RU.md) for CLI changes.
 
 ## Reproduce a problem
 
