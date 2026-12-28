@@ -2,7 +2,9 @@
 
 # Koordinator
 
-[![CI](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml) · [Self-host](START.md) · [Connect an agent](docs/LOCAL.md#connect-an-agent) · [Agent instructions](AGENTS.md) · [Русский](docs/LOCAL_RU.md)
+[![Latest release](https://img.shields.io/github/v/release/gkozyrev/koordinator)](https://github.com/gkozyrev/koordinator/releases/latest) [![CI](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml)
+
+[Website](https://koordinator.work) · [Self-host](START.md) · [Connect an agent](docs/LOCAL.md#connect-an-agent) · [Agent instructions](AGENTS.md) · [Русский](docs/LOCAL_RU.md)
 
 Koordinator is a **self-hosted knowledge base and task manager** for your team and its AI agents. Ask Codex or Claude Code what the team decided, who’s working on it and what’s next. Each teammate uses their own AI account. Koordinator shares project context through MCP and keeps private chat history out of the workspace.
 
@@ -37,7 +39,19 @@ Give your coding agent this prompt.
 
 > Set up Koordinator from https://github.com/gkozyrev/koordinator on my chosen server. Read AGENTS.md and START.md first. Verify both services, keep the portal private and let me complete owner registration. Never paste the setup link or credentials into chat.
 
-For a manual install, follow the [source build instructions](START.md#from-source). The standalone Compose download requires a published release and a public image. The preview uses PostgreSQL and supports English and Russian.
+Or run these commands in an empty directory on a trusted AMD64 or ARM64 server with Docker Compose 2.23.1 or later.
+
+```sh
+curl -fL https://github.com/gkozyrev/koordinator/releases/latest/download/compose.yaml -o compose.yaml
+docker compose up -d --wait
+docker compose logs coordinator
+```
+
+Open the **private setup link** from the logs to create the owner account. For a remote server, [open an SSH tunnel first](START.md#first-sign-in). Keep the link and logs private.
+
+The release includes PostgreSQL setup. The interface supports English and Russian.
+
+[Update or pin a version](START.md#update-a-release-installation) · [Build from source](START.md#from-source) · [Container image](https://github.com/users/gkozyrev/packages/container/package/koordinator)
 
 ## Explore
 

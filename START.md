@@ -1,6 +1,18 @@
 # Install Koordinator
 
-Choose one path on a trusted server with Docker and [Compose 2.23.1 or later](https://docs.docker.com/reference/compose-file/configs/). Before the first public release, build from source.
+Choose one path on a trusted server with Docker and [Compose 2.23.1 or later](https://docs.docker.com/reference/compose-file/configs/). For a new installation, use the release image for AMD64 or ARM64.
+
+## From a release
+
+Use an empty directory on the server. Download the **compose.yaml** asset from the [latest stable release](https://github.com/gkozyrev/koordinator/releases/latest). These commands download it and start the services.
+
+```sh
+curl -fL https://github.com/gkozyrev/koordinator/releases/latest/download/compose.yaml -o compose.yaml
+docker compose up -d --wait
+docker compose logs coordinator
+```
+
+Continue to [first sign-in](#first-sign-in).
 
 ## From source
 
@@ -16,16 +28,6 @@ docker compose logs coordinator
 ```
 
 Set `KOORDINATOR_VERSION=local` again in each new shell before running Compose. To update this installation, back up your data, check out the desired revision, rebuild the local image and repeat the start command.
-
-## From a release
-
-Once a stable release and public GHCR image are available, use an empty directory on the server. Download the **compose.yaml** asset from the [latest stable release](https://github.com/gkozyrev/koordinator/releases/latest). These commands download it and start the services.
-
-```sh
-curl -fL https://github.com/gkozyrev/koordinator/releases/latest/download/compose.yaml -o compose.yaml
-docker compose up -d --wait
-docker compose logs coordinator
-```
 
 ## First sign-in
 
@@ -52,4 +54,4 @@ docker compose up -d --wait
 
 The app applies pending migrations at startup. Sign in and check your projects. Updates can briefly interrupt access. If a migration fails, preserve the volumes and check the logs privately. A previous app image may require restoring the matching database backup.
 
-The default tag is `latest`. To pin a release, set `KOORDINATOR_VERSION=1.2.3` in a local `.env` file, replacing the example with a published version without the leading `v`. Change it before pulling a newer release. For an app-only update use `docker compose pull coordinator` followed by `docker compose up -d --wait`.
+The default tag is `latest`. To pin a release, set `KOORDINATOR_VERSION=0.1.0` in a local `.env` file, replacing the example with a published version without the leading `v`. Change it before pulling a newer release. For an app-only update use `docker compose pull coordinator` followed by `docker compose up -d --wait`.

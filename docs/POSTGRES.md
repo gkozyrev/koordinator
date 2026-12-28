@@ -6,7 +6,7 @@ Use PostgreSQL 15 or newer, UTF-8 and a dedicated database. The portal and Compo
 
 ## Compose
 
-Before the first public release use the [source build](../START.md#from-source). For a released version download the standalone compose.yaml from the latest GitHub Release and run `docker compose up -d --wait` followed by `docker compose logs coordinator`. Open the private setup link printed by the coordinator. See [first login and restarts](../START.md). The database has no published port. The portal uses a separate database role with CONNECT and CREATE privileges.
+For a new installation, download the standalone compose.yaml from the latest GitHub Release and run `docker compose up -d --wait` followed by `docker compose logs coordinator`. Open the private setup link printed by the coordinator. See [first login and restarts](../START.md). The database has no published port. The portal uses a separate database role with CONNECT and CREATE privileges.
 
 Keep both named volumes. The database wrapper generates the application password on first boot and shares it read-only with the portal. Database administration uses the local socket inside the database container. If you already supplied APP_PASSWORD and POSTGRES_PASSWORD with an environment file, continue using `docker compose --env-file /path/to/your/file` in place of `docker compose` below. Changing those values does not rotate existing credentials.
 

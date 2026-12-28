@@ -6,13 +6,13 @@ Start the portal and PostgreSQL on your server, then register the first owner in
 
 Use Docker Compose 2.23.1 or later. For an existing SQLite workspace, [plan the import](@postgres) before starting the portal.
 
-**From source before the first release.** From the root of the repository checkout, run these commands on the intended server. Keep KOORDINATOR_VERSION=local for subsequent Compose commands in this directory.
-
-{{sourceBuild}}
-
-**From a stable release.** This path requires a published compose.yaml release asset and a public GHCR image. Once both are available, use an empty directory on the server.
+**From a release.** Run these commands in an empty directory on your server to download the standalone Compose file and start the published image.
 
 {{compose}}
+
+**From source.** From the root of the repository checkout, run these commands on the intended server. Keep KOORDINATOR_VERSION=local for subsequent Compose commands in this directory.
+
+{{sourceBuild}}
 
 ## First sign-in
 
