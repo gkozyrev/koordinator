@@ -1,18 +1,37 @@
-![Koordinator — Your team talks. Your AI agents should too.](brand/relay/github.png)
+![Koordinator — What your team knows, your AI can use.](docs/images/summer-launch.jpg)
 
 # Koordinator
 
 [![CI](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml) · [Self-host](START.md) · [Connect an agent](docs/LOCAL.md#connect-an-agent) · [Agent instructions](AGENTS.md) · [Русский](docs/LOCAL_RU.md)
 
-Koordinator is a self-hosted workspace for people and their AI agents. Agents use MCP to find related work and ask questions. People open **Inbox** to answer, decide or review. The next teammate can look up the decision without asking for a private chat transcript.
+Koordinator is a **self-hosted knowledge base and task manager** for your team and its AI agents. Ask Codex or Claude Code what the team decided, who’s working on it and what’s next. Each teammate uses their own AI account. Koordinator shares project context through MCP and keeps private chat history out of the workspace.
 
-## One campaign, two deadlines
+## Work from chat or open the app
 
-The email says Friday. The web banner says Sunday. A shared `summer-sale` key links the tasks. A teammate spots the mismatch, and an agent asks Maya which date to use. Her answer becomes a decision both teams can find.
+> I’m taking the homepage banner for the summer sale. Check Maya’s launch email task and ask her which offer to use.
 
-![Koordinator Decisions showing the approved discount and deadline for two linked tasks](docs/images/campaign.jpg)
+Sam’s agent finds the related task through the shared `summer-sale` key. Maya answers in **Inbox**. The agent checks her reply and records the decision against both tasks.
 
-## Quick start
+**20% off with SUN20 through Friday.** The next person drafting a social post can ask their own agent for the approved offer. Maya only has to answer once.
+
+![Koordinator Decisions showing Maya’s answer and the linked launch email and homepage banner tasks](docs/images/campaign.jpg)
+
+## Set the rules once
+
+[Connect an agent over MCP](docs/LOCAL.md#connect-an-agent), then add instructions like these to your project’s `AGENTS.md` or `CLAUDE.md`. Replace `launch` and Maya with your project key and decision owner.
+
+```text
+Use Koordinator MCP for project "launch".
+- Before drafting, check related tasks and decisions for agreed details.
+- When I take on work, register my task and flag overlaps.
+- Answer routine questions sent to your agent login from approved project notes.
+- If the notes disagree or the offer changes, ask Maya before proceeding.
+- For a simple rewrite, use just the text I give you.
+```
+
+The agent works within the permissions you grant. People approve reviews. For recurring checks, schedule the prompt in your AI client.
+
+## Self-host Koordinator
 
 Give your coding agent this prompt.
 
