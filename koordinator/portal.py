@@ -129,7 +129,7 @@ def portal(directory, port, *, setup=None):
             if not request.scope["org_admin"]:
                 return denied()
             from koordinator.office import manage
-            return await manage(request, directory, org, alias, HEADERS)
+            return await manage(request, directory, org, alias, HEADERS, session["local"])
         if request.scope["org_admin"] and not org.visible(alias):
             return RedirectResponse(f"/w/{key}/team", 303, headers=HEADERS)
         if "project" not in request.query_params:
@@ -154,11 +154,16 @@ def portal(directory, port, *, setup=None):
                                 status_code=response.status_code, headers=HEADERS)
         return response
 
+    async def join(request):
+        from koordinator.invite_views import join as join_page
+        return await join_page(request, directory, HEADERS)
+
     def denied():
         return HTMLResponse(page(f'<main class="login-card"><h1>{tr('Session unavailable')}</h1>'
                                  f'<a href="/">{tr('Choose organization')}</a></main>'), 404, headers=HEADERS)
 
     app = Starlette(routes=[Route("/", web, methods=["GET", "POST"]),
+                            Route("/join/{token}", join, methods=["GET", "POST"]),
                             Route("/w/{key}/", web, methods=["GET", "POST"]),
                             Route("/w/{key}/team", web, methods=["GET", "POST"]),
                             Route("/assets/{asset}", dashboard_asset)], lifespan=lifespan)

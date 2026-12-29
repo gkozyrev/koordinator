@@ -1,7 +1,9 @@
 from html import escape
 
+from psycopg.errors import UniqueViolation
 from starlette.responses import HTMLResponse, RedirectResponse
 
+from koordinator import invite_views
 from koordinator.i18n import tr
 from koordinator.dashboard_views import menu, page
 from koordinator.store import CoordinationError
@@ -147,25 +149,35 @@ def office(store, project, title, submitted, params, headers, projects, admin):
         status_code=422 if error else 200, headers=headers)
 
 
-async def manage(request, directory, org, actor, headers):
+async def manage(request, directory, org, actor, headers, session):
     people = directory.people(org.key)
     error = ""
     if request.method == "POST":
-        async with request.form(max_fields=4, max_files=0) as fields:
-            project = fields.get("project")
-            login = fields.get("login")
-            role = fields.get("role")
-            if role == "create":
+        async with request.form(max_fields=7, max_files=0) as fields:
+            if "invite_action" in fields:
                 try:
-                    directory.project(org.key, project)
-                except (CoordinationError, ValueError):
-                    error = tr('Check the project name')
-            elif (project not in org.entries or login not in people or actor == login
-                  or role not in ("viewer", "worker", "lead", "off")):
-                error = tr('Cannot change permissions')
+                    return await invite_views.handle(request, org, actor, fields, session, headers)
+                except CoordinationError:
+                    error = tr("Insufficient permissions")
+                except UniqueViolation:
+                    error = tr("Username taken or request already pending.")
+                except ValueError as exc:
+                    error = tr(str(exc))
             else:
-                store = org.entries[project]
-                store.grant(actor, login, role if role != "off" else "viewer", enabled=role != "off")
+                project = fields.get("project")
+                login = fields.get("login")
+                role = fields.get("role")
+                if role == "create":
+                    try:
+                        directory.project(org.key, project)
+                    except (CoordinationError, ValueError):
+                        error = tr('Check the project name')
+                elif (project not in org.entries or login not in people or actor == login
+                      or role not in ("viewer", "worker", "lead", "off")):
+                    error = tr('Cannot change permissions')
+                else:
+                    store = org.entries[project]
+                    store.grant(actor, login, role if role != "off" else "viewer", enabled=role != "off")
         if not error:
             return RedirectResponse("team", 303, headers=headers)
     sections = []
@@ -187,8 +199,9 @@ async def manage(request, directory, org, actor, headers):
               <button class="button secondary">{tr('Save')}</button></form>""")
         sections.append(f'<section class="panel office-card"><h2>{e(project)}</h2>{"".join(forms)}</section>')
     return HTMLResponse(page(f"""<main class="container"><a href="/">{tr('Organizations')}</a> · <a href="./">{tr('Back to tasks')}</a>
-        <h1>{e(org.title)} · {tr('Access')}</h1><p>{tr('You cannot change your own permissions. The local operator')}
-        {tr('sets up new accounts and agents.')}</p><p>{error}</p>
+        <h1>{e(org.title)} · {tr('Access')}</h1><p role="alert">{e(error)}</p>
+        {invite_views.panel(directory, org, session)}
+        {invite_views.delegation_panel(org, actor)}
         <form method="post" class="office-form"><input type="hidden" name="role" value="create">
         <label>{tr('New project')}<input required name="project" pattern="[a-z][a-z0-9\\-]{{0,62}}"></label>
         <button class="button primary">{tr('Create')}</button></form><div class="office-grid">{"".join(sections)}</div>

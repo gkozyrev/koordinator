@@ -47,7 +47,9 @@ Run `docker compose stop` to stop, `docker compose up -d --wait` to restart and 
 
 ## Update a release installation
 
-Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
+For the standard Linux v0.1.0 installation, download [update.sh](https://github.com/gkozyrev/koordinator/releases/download/v0.2.0/update.sh) into the original installation directory and run `sh update.sh` there. It pulls 0.2.0, pauses the application for a database backup, saves the configuration and credentials, changes the pin and waits for health. Keep the private backup off the server too. Verify sign-in, projects and MCP connectivity. See [recovery notes](install/RELEASE.md).
+
+For a manual upgrade, change an existing `KOORDINATOR_VERSION=0.1.0` pin to `0.2.0` after backing up. Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
 
 ```sh
 docker compose pull

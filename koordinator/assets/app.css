@@ -406,3 +406,19 @@ th { color:var(--muted); font-size:.8rem; font-weight:400; white-space:nowrap; p
   .reader blockquote { padding:12px; margin:1rem 0 }
   .sources { margin-bottom:1rem }
 }
+
+/* Team access */
+.invitations { margin-bottom:2rem }
+.invitations p,.invite-result p { color:var(--muted); line-height:1.55 }
+.invite-fields,.invite-row { display:flex; flex-wrap:wrap; gap:.9rem; align-items:end }
+.invite-fields > label,.invite-fields > input { flex:1 1 9rem; min-width:0 }
+.invite-row { align-items:center; padding:1rem 0; border-bottom:1px solid var(--line); margin-bottom:1rem }
+.invite-row > :first-child { flex:1 1 12rem; overflow-wrap:anywhere }
+.invite-row .invite-fields { flex:2 1 18rem }
+.invite-result { background:var(--surface); padding:1.2rem; border-left:3px solid var(--relay) }
+.invite-result .invite-fields { margin-top:.75rem }
+.invite-result input { font: .9rem monospace }
+.login-card p { margin:.75rem 0 }
+.login-card [role=alert],.container > [role=alert] { color:var(--link) }
+.agent-grants label:has(input) { display:flex; align-items:center; gap:.45rem }
+.agent-grants input[type=checkbox] { width:1.15rem; min-height:0; height:1.15rem; margin:0; accent-color:var(--relay) }

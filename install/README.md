@@ -1,12 +1,12 @@
 # Deploy a private team workspace
 
-[Русский](TEAM_RU.md) · [Release v0.1.0](https://github.com/gkozyrev/koordinator/releases/tag/v0.1.0) · [Security](../SECURITY.md)
+[Русский](TEAM_RU.md) · [Release v0.2.0](https://github.com/gkozyrev/koordinator/releases/tag/v0.2.0) · [Security](../SECURITY.md)
 
 This is a self-hosted preview. Use one trusted Linux server (AMD64 or ARM64) with Docker Compose 2.23.1+, curl, sha256sum and port 8877 available on loopback. The server needs access to GitHub, GHCR and Docker Hub. Keep the service private. Give teammates SSH forwarding access to 127.0.0.1:8877, without access to the operator's files or Docker socket. No public registration, external database or AI provider key is needed.
 
 ## 1. Operator — install once
 
-Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v0.1.0 release file only.
+Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v0.2.0 release file only.
 
 Download [koordinator.sh](https://raw.githubusercontent.com/gkozyrev/koordinator/main/install/koordinator.sh) or copy it from this folder. Review it and run:
 
@@ -27,6 +27,8 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8877:127.0.0.1:8877 team
 In a private terminal on the server, from the installation directory, run `docker compose logs coordinator`. Open the latest private setup link through the tunnel. Never forward the logs or link to a chat or agent. The owner chooses the workspace name, login and password (12–256 characters). Sign in at http://127.0.0.1:8877/ and verify **main**. Registration closes after this step. If an existing installation opens first registration unexpectedly, check the project and volumes before proceeding.
 
 ## 3. Operator — issue individual access
+
+Version 0.2.0 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Manage access**. Use the helper below for v0.1.0 or a separate AI credential.
 
 In the same server directory, replace sam with a new teammate login or the owner's existing login. Use a separate invitation for each person.
 

@@ -33,6 +33,12 @@ Use Koordinator MCP for project "main".
 
 The agent works within the permissions you grant. People approve reviews. For recurring checks, schedule the prompt in your AI client.
 
+## Invite people from your AI chat
+
+> Invite a teammate to Marketing as a worker. Give me a private link.
+
+In the source version, an administrator can enable **Manage access → Delegate to my AI** once per project and agent. The AI discovers allowed actions through MCP. The command line uses the same permissions. People can also work in the browser. [Team access and examples](docs/INVITATIONS.md#delegate-to-an-ai-client)
+
 ## Self-host Koordinator
 
 **Deploy for your team** · [Install, invite teammates and verify access](install/README.md) · [Инструкция для отдела на русском](install/TEAM_RU.md)

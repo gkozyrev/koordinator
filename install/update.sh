@@ -1,0 +1,39 @@
+#!/bin/sh
+# Upgrade the standard Linux Compose installation in place.
+set -eu
+umask 077
+version=0.2.0
+printf '%s  compose.yaml\n' 160e84e80d1bf602b76781159c509a9bc7b863012f232a63a946133e1846c3fb | sha256sum -c -
+if [ -n "${KOORDINATOR_VERSION:-}" ] || [ -L .env ] ||
+   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.0|latest)$/ {exit 1}' .env; }; then
+    echo "Custom version or environment. Follow START.md for a manual update." >&2
+    exit 1
+fi
+compose() { docker compose -f compose.yaml "$@"; }
+for service in db coordinator; do
+    compose ps --status running --services | grep -qx "$service" || {
+        echo "Run in the existing installation directory with both services running." >&2
+        exit 1
+    }
+done
+export KOORDINATOR_VERSION="$version"
+compose pull coordinator
+backup=$(mktemp -d "$HOME/koordinator-backup.XXXXXXXX")
+echo "Private backup directory: $backup"
+cp compose.yaml "$backup/"
+if [ -f .env ]; then cp .env "$backup/"; fi
+compose exec -T db tar -C /credentials -cf - . > "$backup/credentials.tar"
+pin=$(mktemp ./.env.XXXXXXXX)
+echo "KOORDINATOR_VERSION=$version" > "$pin"
+compose stop coordinator
+trap 'echo "Backup incomplete. Restarting previous service." >&2; compose start coordinator' EXIT
+compose exec -T db pg_dump -U postgres -d koordinator -Fc > "$backup/workspace.dump"
+compose exec -T db pg_restore --list < "$backup/workspace.dump" > "$backup/inventory.txt"
+mv "$pin" .env
+trap - EXIT
+if ! compose up -d --no-deps --wait --wait-timeout 180 coordinator; then
+    echo "Check logs privately. Preserve volumes and backup. Do not downgrade against a migrated database." >&2
+    exit 1
+fi
+compose ps
+echo "Koordinator $version is healthy. Verify sign-in and existing projects."

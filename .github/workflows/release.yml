@@ -1,6 +1,8 @@
 name: Release
 
 on:
+  push:
+    tags: [v0.2.0]
   release:
     types: [published]
 
@@ -11,7 +13,7 @@ concurrency: koordinator-release
 
 jobs:
   verify:
-    if: github.event.release.prerelease == false
+    if: github.event_name == 'push' || github.event.release.prerelease == false
     uses: ./.github/workflows/ci.yml
 
   publish:
@@ -28,7 +30,7 @@ jobs:
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Use a vX.Y.Z release tag"; exit 1; }
           image=ghcr.io/gkozyrev/koordinator
@@ -50,8 +52,30 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.release.outputs.tags }}
           push: true
-      - name: Attach standalone Compose file
+      - name: Upgrade a running 0.1.0 installation before promotion
+        if: github.event_name == 'push'
+        run: |
+          export SMOKE_PASSWORD="$(openssl rand -hex 24)"
+          mkdir "$RUNNER_TEMP/upgrade"
+          cp "$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/upgrade/"
+          cd "$RUNNER_TEMP/upgrade"
+          echo KOORDINATOR_VERSION=0.1.0 > .env
+          docker compose -f compose.yaml up -d --wait --wait-timeout 120
+          docker compose -f compose.yaml logs --no-color coordinator | python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" create
+          sh "$GITHUB_WORKSPACE/install/update.sh"
+          python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" login
+          docker compose -f compose.yaml exec -T coordinator python -c "import koordinator.team"
+      - name: Publish verified upgrade
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          image=ghcr.io/gkozyrev/koordinator
+          docker buildx imagetools create -t "$image:latest" "$image:0.2.0"
+          gh release create v0.2.0 --verify-tag --title "Koordinator 0.2.0" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
+      - name: Attach standalone Compose file
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: gh release upload "$TAG" "$RUNNER_TEMP/compose.yaml"

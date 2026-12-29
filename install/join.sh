@@ -21,7 +21,7 @@ cleanup() {
 }
 trap cleanup EXIT
 url="http://127.0.0.1:8877/w/$org/mcp"
-export KOORDINATOR_TOKEN="$token"
+export KOORDINATOR_ORG="$org" KOORDINATOR_TOKEN="$token"
 echo "Project: main. Ask your AI to verify project_overview before starting."
 echo 'Team workspace: http://127.0.0.1:8877/ while the client is running.'
 case "$client" in

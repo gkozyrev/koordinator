@@ -12,6 +12,7 @@ import uvicorn
 
 from koordinator.i18n import LANGUAGES, language, tr
 from koordinator.directory import Directory
+from koordinator import team_cli
 from koordinator.portal import portal
 from koordinator.rehearsal import rehearse
 from koordinator.workspace import CoordinationError, ROLES, require
@@ -29,6 +30,7 @@ def main():
     commands.add_parser("rehearse").add_argument("source", type=Path)
     commands.add_parser("demo")
     commands.add_parser("list")
+    team_cli.configure(commands)
     commands.add_parser("migrate")
     commands.add_parser("import-sqlite").add_argument("source", type=Path, help="Offline workspace with identity.sqlite3, directory.sqlite3 and organization folders")
     admin = commands.add_parser("admin")
@@ -63,6 +65,8 @@ def main():
 
 
 def run(args):
+    if args.command == "team":
+        return team_cli.run(args)
     if args.command == "rehearse":
         print(json.dumps(rehearse(args.source)))
         return

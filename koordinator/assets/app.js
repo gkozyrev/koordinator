@@ -67,3 +67,15 @@ document.addEventListener('keydown', event => {
     more.querySelector('summary').focus();
   }
 });
+
+document.querySelector('[data-copy-link]')?.addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const input = button.previousElementSibling;
+  input.select();
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch {
+    if (!document.execCommand('copy')) return;
+  }
+  button.textContent = button.dataset.done;
+});
