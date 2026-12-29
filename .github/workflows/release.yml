@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: [v0.2.0]
+    tags: [v0.2.1]
   release:
     types: [published]
 
@@ -52,18 +52,18 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.release.outputs.tags }}
           push: true
-      - name: Upgrade a running 0.1.0 installation before promotion
+      - name: Upgrade a running 0.2.0 installation before promotion
         if: github.event_name == 'push'
         run: |
           export SMOKE_PASSWORD="$(openssl rand -hex 24)"
           mkdir "$RUNNER_TEMP/upgrade"
           cp "$RUNNER_TEMP/compose.yaml" "$RUNNER_TEMP/upgrade/"
           cd "$RUNNER_TEMP/upgrade"
-          echo KOORDINATOR_VERSION=0.1.0 > .env
+          echo KOORDINATOR_VERSION=0.2.0 > .env
           docker compose -f compose.yaml up -d --wait --wait-timeout 120
           docker compose -f compose.yaml logs --no-color coordinator | python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" create
           sh "$GITHUB_WORKSPACE/install/update.sh"
-          python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" login
+          python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" connect
           docker compose -f compose.yaml exec -T coordinator python -c "import koordinator.team"
       - name: Publish verified upgrade
         if: github.event_name == 'push'
@@ -71,8 +71,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           image=ghcr.io/gkozyrev/koordinator
-          docker buildx imagetools create -t "$image:latest" "$image:0.2.0"
-          gh release create v0.2.0 --verify-tag --title "Koordinator 0.2.0" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
+          docker buildx imagetools create -t "$image:latest" "$image:0.2.1"
+          gh release create v0.2.1 --verify-tag --title "Koordinator 0.2.1" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
       - name: Attach standalone Compose file
         if: github.event_name == 'release'
         env:

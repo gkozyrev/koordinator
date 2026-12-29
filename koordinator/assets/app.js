@@ -79,3 +79,36 @@ document.querySelector('[data-copy-link]')?.addEventListener('click', async even
   }
   button.textContent = button.dataset.done;
 });
+
+document.querySelector('[data-connect]')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  const error = document.querySelector('[data-error]');
+  const instructions = document.querySelector('[data-instructions]');
+  const manual = document.querySelector('[data-manual]');
+  error.hidden = instructions.hidden = manual.hidden = true;
+  try {
+    const response = await fetch(location.href, {method: 'POST', body: new FormData(form)});
+    if (!response.ok) throw new Error();
+    const blob = await response.blob();
+    const {agent, client} = JSON.parse(await blob.text());
+    if (!/^(codex|claude|cursor|other)-[a-f0-9]{20}$/.test(agent)) throw new Error();
+    const link = document.createElement('a');
+    link.download = agent + '.json';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    manual.hidden = client !== 'other';
+    instructions.hidden = !manual.hidden;
+    instructions.querySelector('input').value = 'file=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/gkozyrev/koordinator/v0.2.1/install/connect.py -o "$file" && python3 "$file" ~/Downloads/' + link.download;
+    const fresh = await (await fetch(location.href)).text();
+    const updatedList = new DOMParser().parseFromString(fresh, 'text/html').querySelector('.ai-connect .office-card:last-child');
+    if (updatedList) document.querySelector('.ai-connect .office-card:last-child').replaceWith(updatedList);
+  } catch {
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
+});

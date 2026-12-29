@@ -82,4 +82,4 @@ jobs:
           docker compose logs --no-color coordinator | python3 tests/compose_smoke.py create
           docker compose stop
           docker compose up -d --force-recreate --wait --wait-timeout 120
-          python3 tests/compose_smoke.py login
+          python3 tests/compose_smoke.py connect

@@ -168,3 +168,34 @@ class Invitations(PostgresCase):
             self.assertEqual(team.capabilities(db, self.org, "main", "robot")["tools"], [])
             self.assertIn("approve_join_request", team.capabilities(db, self.org, "other", "robot")["tools"])
         self.assertNotIn("candidate", self.org.members("other"))
+
+    def test_self_service_connection(self):
+        path = f"/w/{self.key}/connect?project=main"
+        data = dict(action="create", client="codex", days="7")
+        owner = self.client.post(path, data=data).json()
+        url = self.invite(project="main", role="worker")
+        self.client.cookies.clear()
+        self.assertNotEqual(self.client.post(path, data=data).status_code, 200)
+        self.join(url, "sam")
+        self.login("sam")
+        self.assertIn("Connect your AI", self.client.get(f"/w/{self.key}/").text)
+        self.assertEqual(self.client.post(path.replace("main", "hidden"), data=data).status_code, 403)
+        self.assertEqual(self.client.post(path, data=dict(action="revoke", agent=owner["agent"])).status_code, 403)
+        response = self.client.post(path, data=data)
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        config = response.json()
+        listing = self.client.get(path).text
+        self.assertIn(config["agent"], listing)
+        self.assertNotIn(config["token"], listing)
+        self.assertNotIn(owner["agent"], listing)
+
+        def call():
+            return self.client.post(config["url"], headers={
+                "Authorization": "Bearer " + config["token"], "Accept": "application/json, text/event-stream"},
+                json=dict(jsonrpc="2.0", id=1, method="tools/call",
+                          params=dict(name="team_capabilities", arguments={"project": "main"})))
+        self.assertEqual(call().json()["result"]["structuredContent"]["tools"], [])
+        self.client.post(path, data=dict(action="revoke", agent=config["agent"]))
+        self.assertEqual(call().status_code, 401)
+        self.directory.grant(self.key, "main", "sam", "viewer", username="sam")
+        self.assertEqual(self.client.post(path, data=data).status_code, 403)

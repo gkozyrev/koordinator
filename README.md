@@ -20,7 +20,7 @@ Sam’s agent finds the related task through the shared `summer-sale` key. Maya 
 
 ## Set the rules once
 
-[Connect an agent over MCP](install/README.md#4-teammate--connect), then add instructions like these to your project’s `AGENTS.md` or `CLAUDE.md`. Replace `main` and Maya with your project key and decision owner.
+Open **Menu → Connect your AI** in a project where you have write access. [Connect an agent over MCP](install/README.md#4-teammate--connect), then add instructions like these to your project’s `AGENTS.md` or `CLAUDE.md`. Replace `main` and Maya with your project key and decision owner.
 
 ```text
 Use Koordinator MCP for project "main".
@@ -37,7 +37,7 @@ The agent works within the permissions you grant. People approve reviews. For re
 
 > Invite a teammate to Marketing as a worker. Give me a private link.
 
-In the source version, an administrator can enable **Manage access → Delegate to my AI** once per project and agent. The AI discovers allowed actions through MCP. The command line uses the same permissions. People can also work in the browser. [Team access and examples](docs/INVITATIONS.md#delegate-to-an-ai-client)
+An administrator can enable **Manage access → Delegate to my AI** once per project and agent. The AI discovers allowed actions through MCP. The command line uses the same permissions. People can also work in the browser. [Team access and examples](docs/INVITATIONS.md#delegate-to-an-ai-client)
 
 ## Self-host Koordinator
 

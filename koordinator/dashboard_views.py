@@ -531,6 +531,7 @@ def menu(project, projects, user, selected, organization):
         nav += entry("runs", tr(SECTIONS["runs"]), view="office", section="runs")
         extras += f'<small>{tr("Workflows and knowledge")}</small>'
         extras += "".join(entry(k, tr(v), view="office", section=k) for k, v in SECTIONS.items() if k != "runs")
+        extras += f'<a href="connect?project={project}">{icon("access")}<span>{tr("Connect your AI")}</span></a>'
         if admin:
             extras += f'<a href="team">{icon("access")}<span>{tr("Manage access")}</span></a>'
     return f"""<aside class="rail">

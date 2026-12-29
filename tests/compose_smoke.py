@@ -33,5 +33,40 @@ def check(mode):
     assert re.fullmatch(r"/w/[a-f0-9]{32}/\?project=main", url.removeprefix(origin)), "Project did not open"
 
 
+
+
+
+def check_connection():
+    import json
+    from pathlib import Path
+    import subprocess
+    import tempfile
+
+    _, page = post(origin + "/", username="owner", password=os.environ["SMOKE_PASSWORD"])
+    key = re.search(r'name="key"[^>]*value="([a-f0-9]{32})"', page)[1]
+    post(origin + "/", action="switch", key=key)
+    url = f"{origin}/w/{key}/connect?project=main"
+    _, private = post(url, action="create", client="codex", days="7")
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "connection.json"
+        path.write_text(private)
+        messages = [
+            dict(jsonrpc="2.0", id=1, method="initialize", params=dict(
+                protocolVersion="2025-03-26", capabilities={}, clientInfo=dict(name="smoke", version="1"))),
+            dict(jsonrpc="2.0", method="notifications/initialized"),
+            dict(jsonrpc="2.0", id=2, method="tools/call",
+                 params=dict(name="project_overview", arguments=dict(project="main")))]
+        result = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "install/connect.py"),
+                                 "--stdio", str(path)], text=True, capture_output=True, check=True, timeout=30,
+                                input="".join(json.dumps(msg)+"\n" for msg in messages))
+        init, overview = map(json.loads, result.stdout.splitlines())
+        assert "serverInfo" in init["result"]
+        assert not overview["result"].get("isError")
+        post(url, action="revoke", agent=json.loads(private)["agent"])
+
+
 if __name__ == "__main__":
-    check(sys.argv[1])
+    if sys.argv[1] == "connect":
+        check_connection()
+    else:
+        check(sys.argv[1])

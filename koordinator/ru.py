@@ -1,6 +1,23 @@
 """Russian UI strings keyed by English source text."""
 
 MESSAGES = {
+    "Connect your AI": "Подключить ИИ",
+    "Other MCP client": "Другой MCP-клиент",
+    "AI client": "Клиент ИИ",
+    "Access in days": "Срок доступа в днях",
+    "Download connection": "Скачать настройки",
+    "Check your project permissions and try again.": "Проверьте права в проекте и повторите попытку.",
+    "Run once on macOS or Linux with Python 3. Keep the portal tunnel open while using AI.": "Выполните один раз на macOS или Linux с Python 3. Оставьте туннель к кабинету открытым на время работы ИИ.",
+    "Copy command": "Скопировать команду",
+    "Restart your client and ask it to open the project.": "Перезапустите клиент и попросите ИИ открыть проект.",
+    "Use the URL and bearer token from the private file in your MCP client. Keep the tunnel open.": "Укажите адрес и токен Bearer из приватного файла в клиенте MCP. Оставьте туннель открытым.",
+    "Connecting AI requires write access.": "Для подключения ИИ нужны права на запись.",
+    "New connection": "Новое подключение",
+    "Your AI can read and write in this project. Keep the downloaded file private.": "ИИ сможет читать и изменять данные проекта. Никому не передавайте скачанный файл.",
+    "Active connections": "Активные подключения",
+    "No active connections.": "Пока нет активных подключений.",
+    "Expires": "Действует до",
+    "Revoke": "Отозвать",
     "Delegate to my AI": "Делегировать моему ИИ",
     "Choose what each agent may do. Clear all options to revoke delegation.": "Выберите действия для каждого агента. Снимите все отметки, чтобы отозвать полномочия.",
     "View members": "Просмотр сотрудников",

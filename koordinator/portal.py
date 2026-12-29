@@ -125,6 +125,9 @@ def portal(directory, port, *, setup=None):
             return denied()
         org = directory.orgs[key]
         request.scope["org_admin"] = directory.admin(key, alias)
+        if request.url.path.endswith("/connect"):
+            from koordinator.connect import connect
+            return await connect(request, directory, org, alias, HEADERS)
         if request.url.path.endswith("/team"):
             if not request.scope["org_admin"]:
                 return denied()
@@ -165,6 +168,7 @@ def portal(directory, port, *, setup=None):
     app = Starlette(routes=[Route("/", web, methods=["GET", "POST"]),
                             Route("/join/{token}", join, methods=["GET", "POST"]),
                             Route("/w/{key}/", web, methods=["GET", "POST"]),
+                            Route("/w/{key}/connect", web, methods=["GET", "POST"]),
                             Route("/w/{key}/team", web, methods=["GET", "POST"]),
                             Route("/assets/{asset}", dashboard_asset)], lifespan=lifespan)
 

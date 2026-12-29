@@ -57,6 +57,8 @@ Use an existing checkout if available. Otherwise clone `https://github.com/gkozy
 
 ## Connect an MCP client
 
+For a signed-in teammate with write access, prefer **Menu → Connect your AI** in the selected project. Follow [client setup](install/README.md#4-teammate--connect). Keep the existing portal tunnel open. Never request the private download in chat.
+
 Starting the demo does not grant MCP access. For a requested connection, use [agent provisioning](docs/LOCAL.md#connect-an-agent) with the actual organization, project and sponsor. Use `local.py --root "$demo_root" list` via the virtual environment to find organization keys. The endpoint is `http://127.0.0.1:8877/w/<organization-key>/mcp`. Use the client's secret store for the Bearer token. Pass the project explicitly. Check access with `project_overview`. The agent role cannot read attachments or approve work.
 
 ## Work on the code
