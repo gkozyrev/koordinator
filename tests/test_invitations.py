@@ -199,3 +199,60 @@ class Invitations(PostgresCase):
         self.assertEqual(call().status_code, 401)
         self.directory.grant(self.key, "main", "sam", "viewer", username="sam")
         self.assertEqual(self.client.post(path, data=data).status_code, 403)
+
+    def test_self_service_memory_boundary(self):
+        from koordinator.memory.commands import execute
+        from datetime import datetime, timezone, timedelta
+        store = self.org.entries["main"].bind("owner")
+        context = execute(store, "create_context", dict(title="Personal"))["id"]
+        url = f"/w/{self.key}/connect?project=main"
+        data = dict(action="create", client="codex")
+        self.assertEqual(self.client.post(url, data=dict(data, expiration="2001-01-01")).status_code, 403)
+        future = datetime.now(timezone.utc).date()+timedelta(days=3)
+        timed = self.client.post(url, data=dict(data, expiration=future.isoformat())).json()
+        self.assertEqual(datetime.fromtimestamp(timed["expires"], timezone.utc).date(), future)
+        issued = self.client.post(url, data=dict(data, permanent="yes")).json()
+        self.assertIsNone(issued["expires"])
+        self.assertIn("No expiration", self.client.get(url).text)
+
+        def inspect():
+            return self.client.post(issued["url"], headers={"Authorization": "Bearer " + issued["token"],
+                                    "Accept": "application/json, text/event-stream"},
+                                    json=dict(jsonrpc="2.0", id=1, method="tools/call",
+                                              params=dict(name="memory_inspect", arguments=dict(
+                                                  project="main", request=dict(resource=context)))))
+        self.assertTrue(inspect().json()["result"]["isError"])
+        execute(store, "delegate", dict(scope=context, agent=issued["agent"], actions=["read"]))
+        self.assertEqual(inspect().json()["result"]["structuredContent"]["title"], "Personal")
+        self.client.post(url, data=dict(action="revoke", agent=issued["agent"]))
+        self.assertEqual(inspect().status_code, 401)
+
+    def test_release_pages_and_document(self):
+        base = f"/w/{self.key}/"
+        for path in ["team", "connect?project=main", "?project=main&account=1", "?project=main&view=memory",
+                     *["?project=main&view=office&section="+name for name in
+                       ("documents", "summary", "events", "findings", "runs")]]:
+            result = self.client.get(base+path)
+            self.assertEqual(result.status_code, 200, path)
+            self.assertIn('class="rail"', result.text, path)
+        url = base+"?project=main&view=office&section=documents&editor=new"
+        saved = self.client.post(url, data=dict(action="office", operation="knowledge", subject="Playbook",
+                                 text="**Check** <script>unsafe()</script>", version=0, ref=0))
+        self.assertIn("<strong>Check</strong>", saved.text)
+        self.assertNotIn("<script>unsafe()", saved.text)
+
+    def test_company_picker_only_switches_to_visible_projects(self):
+        second = self.directory.create("Second company")
+        for project in ("sales", "unlisted"):
+            self.directory.project(second, project)
+        self.directory.grant(second, "sales", "owner", "worker", username="owner")
+        page = self.client.get(f"/w/{self.key}/?project=main").text
+        self.assertIn("Second company", page)
+        self.assertNotIn("unlisted", page)
+        denied = self.client.post("/", data=dict(action="switch", key=second, project="unlisted"))
+        self.assertEqual(denied.status_code, 404)
+        selected = self.client.post("/", data=dict(action="switch", key=second, project="sales"))
+        self.assertEqual(selected.status_code, 200)
+        self.assertEqual(selected.url.path, f"/w/{second}/")
+        self.assertEqual(selected.url.params["project"], "sales")
+        self.assertEqual(self.client.get(self.team).status_code, 404)

@@ -45,6 +45,9 @@ def check_connection():
     _, page = post(origin + "/", username="owner", password=os.environ["SMOKE_PASSWORD"])
     key = re.search(r'name="key"[^>]*value="([a-f0-9]{32})"', page)[1]
     post(origin + "/", action="switch", key=key)
+    memory = f"{origin}/w/{key}/?project=main&view=memory"
+    _, created = post(memory, action="memory", operation="create_context", title="Upgrade check")
+    assert "Upgrade check" in created, "Private context unavailable"
     url = f"{origin}/w/{key}/connect?project=main"
     _, private = post(url, action="create", client="codex", days="7")
     with tempfile.TemporaryDirectory() as folder:

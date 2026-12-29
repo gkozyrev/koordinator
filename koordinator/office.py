@@ -40,11 +40,17 @@ def office(store, project, title, submitted, params, headers, projects, admin):
     error = ""
     if submitted:
         try:
-            store.apply(submitted["operation"], submitted["subject"], submitted.get("text", ""),
+            result = store.apply(submitted["operation"], submitted["subject"], submitted.get("text", ""),
                         int(submitted["version"]), int(submitted.get("previous") or submitted["ref"]))
             if submitted.get("inbox") and submitted["operation"] in ("approve", "return"):
                 return RedirectResponse(f"?project={project}&view=inbox", 303, headers=headers)
-            return RedirectResponse(base.replace("&amp;", "&") + section, 303, headers=headers)
+            destination = base.replace("&amp;", "&") + section
+            if section == "documents":
+                if result["action"] in ("process", "knowledge", "rule"):
+                    destination += f'&doc={result["result"]}'
+                elif result["action"] == "publish":
+                    destination += f'&doc={int(submitted["subject"])}'
+            return RedirectResponse(destination, 303, headers=headers)
         except (ValueError, KeyError, CoordinationError) as exc:
             error = e(exc) if isinstance(exc, CoordinationError) else tr('Check the fields')
     data = store.overview()
@@ -58,22 +64,8 @@ def office(store, project, title, submitted, params, headers, projects, admin):
 
     docs = data["documents"]
     if section == "documents":
-        if write:
-            for kind in (["process"] if lead else []) + ["rule", "knowledge"]:
-                card(f"{tr('New document')} · " + tr(LABELS[kind]), form(kind, label=tr('Title'),
-                     prompt=tr('One step per line') if kind == "process" else tr('Content')))
-        seen = set()
-        for d in docs:
-            key = d["kind"], d["title"]
-            body = f'<p>{e(d["author"])} · {e(d["approved_by"] or tr('Draft'))}</p><pre>{e(d["body"])}</pre>'
-            if d["finding"]:
-                body += f'<p>{tr('Based on finding')} №{d["finding"]}</p>'
-            if lead and not d["approved_by"]:
-                body += form("publish", d["id"], prompt="")
-            if key not in seen and write and (lead or d["kind"] != "process"):
-                body += f'<details><summary>{tr('Propose a new version')}</summary>' + form(*key, d["version"]) + "</details>"
-            seen.add(key)
-            card(f'{tr(LABELS[d["kind"]])} · {e(d["title"])} · v{d["version"]}', body)
+        from koordinator.library_view import library
+        cards.append(library(project, docs, params, lead, write, submitted, error))
     elif section == "runs":
         if lead:
             seen = set()
@@ -110,9 +102,23 @@ def office(store, project, title, submitted, params, headers, projects, admin):
             cards.append(f'<details class="panel office-card"><summary>{tr('Start workflow')}</summary>' +
                          "".join(starts) + "</details>")
     elif section == "findings":
-        if write:
-            card(tr('New finding'), form("report", prompt=tr('What needs fixing?'),
-                 extra=f'<label>{tr('Previous finding number (optional)')}<input type="number" min="1" name="previous"></label>'))
+        tasks = store.snapshot(store.user)["tasks"]
+        owners = {t["id"]: t["owner"] for t in tasks}
+        if write and tasks:
+            options = "".join(f'<option value="{e(t["id"])}">{e(t["id"])} · {e(t["summary"])}</option>' for t in tasks)
+            previous = "".join(f'<option value="{f["id"]}">{e(f["issue"][:100])}</option>' for f in data["findings"])
+            cards.append(f"""<details class="action sheet"><summary>+ {tr('Report issue')}</summary>
+              <form class="office-form" method="post" data-edit>
+              <input type="hidden" name="action" value="office"><input type="hidden" name="operation" value="report">
+              <input type="hidden" name="version" value="0"><input type="hidden" name="ref" value="0">
+              <label>{tr('Affected task')}<select data-search="{tr('Search tasks')}" name="subject" required>
+              <option value="">{tr('Select task')}</option>{options}</select></label>
+              <label>{tr('Related issue (optional)')}<select data-search="{tr('Search issues')}" name="previous">
+              <option value="">{tr('None')}</option>{previous}</select></label>
+              <label>{tr('What needs fixing?')}<textarea name="text" required maxlength="8000"></textarea></label>
+              <button class="button primary">{tr('Report issue')}</button></form></details>""")
+        if not data["findings"]:
+            card(tr("No open issues"), tr("Select an existing task to report a problem."))
         for f in data["findings"]:
             body = f'<p>{e(f["author"])} · {e(f["issue"])}</p><pre>{e(f["correction"] or "")}</pre>'
             if f["previous"]:
@@ -120,32 +126,51 @@ def office(store, project, title, submitted, params, headers, projects, admin):
             if f["verified_by"]:
                 body += f'<p>{tr('Verified by')} {e(f["verified_by"])}</p>'
             elif write:
-                body += form("correct", f["id"], prompt=tr('Root cause and fix from the task owner'))
-                if lead and f["correction"]:
+                if owners.get(f["task_id"]) == store.user:
+                    body += form("correct", f["id"], prompt=tr('Root cause and fix from the task owner'))
+                if lead and f["correction"] and owners.get(f["task_id"]) != store.user:
                     body += form("verify", f["id"])
             if write:
                 body += (f'<details><summary>{tr('Propose a policy')}</summary>' +
                          form("rule", ref=f["id"], label=tr('New policy'), prompt=tr('Policy text')) + "</details>")
             card(f'№{f["id"]} · {e(f["task_id"])}', body)
     elif section == "summary":
-        for m in data["members"]:
-            card(e(m["login"]), f'<p>{e(m["role"])} · {e(m["sponsor"] or "—")} · '
-                 f'{tr('Enabled') if m["active"] else tr('Disabled')}</p>')
-        for row in data["summary"]:
-            card(e(row["owner"]), f'{e(row["status"])} · {row["total"]}')
-        if lead:
-            for task in store.snapshot(store.user)["tasks"]:
-                card(e(task["id"]), form("transfer", task["id"], task["revision"], prompt=tr('New owner username')))
+        tasks = store.snapshot(store.user)["tasks"]
+        members = data["members"] if lead else [{"login": name, "role": "", "active": True}
+                                                for name in sorted({r["owner"] for r in data["summary"]} | {store.user})]
+        rows = []
+        for m in members:
+            login = m["login"]
+            owned = [t for t in tasks if t["owner"] == login]
+            links = "".join(f'<a href="?project={project}&amp;task={e(t["id"])}">{e(t["summary"])}</a>' for t in owned)
+            agents = ", ".join(e(a["login"]) for a in members if a.get("sponsor")==login and a["active"])
+            rows.append(f"""<div class="member-row" data-match><strong>{e(login)}</strong>
+                <span>{e(tr(m['role']))} {'' if m['active'] else tr('Disabled')}</span>
+                <div>{links or '—'}</div><small>{agents or e(m.get('sponsor') or '—')}</small></div>""")
+        cards.append(f"""<section class="roster"><input data-filter type="search" placeholder="{tr('Search teammates')}">
+          <div class="member-row"><small>{tr('Team')}</small><small>{tr('Role')}</small>
+          <small>{tr('Tasks')}</small><small>{tr('AI client')}</small></div>{"".join(rows)}</section>""")
+        if lead and tasks:
+            options = "".join(f'<option value="{e(m["login"])}">{e(m["login"])}</option>' for m in members if m["active"] and m["role"] in ("worker", "lead"))
+            cards.append(f'<details class="office-card panel"><summary>{tr("Transfer task")}</summary>')
+            for t in tasks:
+                picker = f'<label>{e(t["summary"])}<select name="text" data-search="{tr("Search teammates")}">{options}</select></label>'
+                cards.append(form("transfer", t["id"], t["revision"], prompt="", extra=picker))
+            cards.append('</details>')
     else:
+        cards.append(f'<input type="search" data-filter placeholder="{tr("Search activity")}">')
         for ev in data["events"]:
-            card(f'{e(ev["actor"])} · {e(tr(LABELS.get(ev["action"], ev["action"])))} · {e(ev["subject"])}',
-                 f'<p>{e(ev["at"])} · {e(ev["sponsor"] or "")}</p><pre>{e(ev["note"])}</pre>')
+            note = e(ev["note"] or "")
+            cards.append(f"""<article class="event-row" data-match><strong>{e(ev["actor"])}</strong>
+              <span>{e(tr(LABELS.get(ev["action"], ev["action"])))} · {e(ev["subject"])}</span>
+              <small>{e(ev["at"])} · {e(ev["sponsor"] or "")}</small>
+              {f'<details><summary>{tr("Details")}</summary><pre>{note}</pre></details>' if note else ""}</article>""")
     content = "".join(cards) or f'<p>{tr('No entries yet. Create workflows in the knowledge base.')}</p>'
     sidebar = menu(project, projects, store.user, section, (title, admin))
     return HTMLResponse(page(f"""<div class="shell">{sidebar}
         <main class="container"><div class="page-heading"><h1>{tr(SECTIONS[section])}</h1></div>
         {f'<p class="flash failure">{error}</p>' if error else ''}
-        <div class="office-grid">{content}</div></main></div>""", tr(SECTIONS[section])),
+        <div class="desk desk-{section}">{content}</div></main></div>""", tr(SECTIONS[section])),
         status_code=422 if error else 200, headers=headers)
 
 
@@ -200,8 +225,8 @@ async def manage(request, directory, org, actor, headers, session):
         sections.append(f'<section class="panel office-card"><h2>{e(project)}</h2>{"".join(forms)}</section>')
     return HTMLResponse(page(f"""<main class="container"><a href="/">{tr('Organizations')}</a> · <a href="./">{tr('Back to tasks')}</a>
         <h1>{e(org.title)} · {tr('Access')}</h1><p role="alert">{e(error)}</p>
-        {invite_views.panel(directory, org, session)}
-        {invite_views.delegation_panel(org, actor)}
+        <section class="access-area">{invite_views.panel(directory, org, session)}</section>
+        <section class="access-area">{invite_views.delegation_panel(org, actor)}</section>
         <form method="post" class="office-form"><input type="hidden" name="role" value="create">
         <label>{tr('New project')}<input required name="project" pattern="[a-z][a-z0-9\\-]{{0,62}}"></label>
         <button class="button primary">{tr('Create')}</button></form><div class="office-grid">{"".join(sections)}</div>

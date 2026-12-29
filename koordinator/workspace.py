@@ -62,10 +62,11 @@ class Workspace(Store):
             self.set_access(db, actor, login, role, sponsor, expires, enabled)
 
     @staticmethod
-    def set_access(db, actor, login, role, sponsor=None, expires=None, enabled=True):
+    def set_access(db, actor, login, role, sponsor=None, expires=None, enabled=True, *, permanent=False):
         require(role in ROLES and actor != login)
         if role == "agent" and enabled:
-            require(expires and expires > time() and sponsor != login and "write" in rights(db, sponsor))
+            require(((permanent and expires is None) or (expires and expires > time()))
+                    and sponsor != login and "write" in rights(db, sponsor))
             require(db.execute("SELECT role FROM access WHERE login=?", (sponsor,)).fetchone()[0] != "agent")
         elif role != "agent":
             require(not sponsor)

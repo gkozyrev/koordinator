@@ -530,12 +530,14 @@ def menu(project, projects, user, selected, organization):
         title, admin = organization
         switch = f'<a class="switch" href="/">{escape(title)} <span>⇄</span></a>'
         nav += entry("runs", tr(SECTIONS["runs"]), view="office", section="runs")
-        extras = entry("memory", tr("Work contexts"), view="memory") + extras
+        extras = f'<a data-project-search href="{link(project, view="search")}">{tr("Search project")} <small>⌘ K</small></a>' + entry("memory", tr("Work contexts"), view="memory") + extras
         extras += f'<small>{tr("Workflows and knowledge")}</small>'
         extras += "".join(entry(k, tr(v), view="office", section=k) for k, v in SECTIONS.items() if k != "runs")
         extras += f'<a href="connect?project={project}">{icon("access")}<span>{tr("Connect your AI")}</span></a>'
         if admin:
-            extras += f'<a href="team">{icon("access")}<span>{tr("Manage access")}</span></a>'
+            extras += f'<a href="team?project={project}">{icon("access")}<span>{tr("Manage access")}</span></a>'
+    if selected in ("team", "connect"):
+        extras = extras.replace(f'<a href="{selected}', f'<a aria-current="page" href="{selected}')
     return f"""<aside class="rail">
 <a class="brand" href="{link(project)}"><img src="/assets/logo-light.svg" alt="Koordinator" width="145"></a>
 <nav class="primary-nav" aria-label="{tr('Workspace navigation')}">{nav}</nav>
@@ -546,7 +548,7 @@ def menu(project, projects, user, selected, organization):
 <noscript><button class="button secondary">{tr('Open')}</button></noscript></form></div>
 <div class="drawer"><nav>{extras}</nav>
 {language_picker()}
-<div class="profile"><a href="{link(project, account="1")}" title="{tr('Change password')}">{person(user)}</a>
+<div class="profile"><a href="{link(project, account="1")}" title="{tr('My profile')}">{person(user)} · {tr("My profile")}</a>
 <form method="post"><button class="logout" name="action" value="logout" aria-label="{tr('Sign out')}" title="{tr('Sign out')}">{icon('logout')}</button></form></div>
 </div></aside>"""
 

@@ -432,10 +432,19 @@ class Memory(PostgresCase):
             c.post("/", data=dict(action="switch", key=self.key))
             url = self.url+"?project=pilot&view=memory&record="+record
             self.assertNotIn("Canary", c.get(url).text)
+            search = self.url+"?project=pilot&view=search"
+            result = c.post(search, data=dict(action="search", query="Canary"))
+            self.assertEqual(result.status_code, 200)
+            self.assertNotIn(record, result.text)
             self.run_as("amy", "share", resource=ctx, revision=1, visibility="restricted", people=["bob"])
             self.assertIn("Canary", c.get(url).text)
+            self.assertIn(record, c.post(search, data=dict(action="search", query="Canary")).text)
             self.run_as("amy", "share", resource=ctx, revision=2, visibility="private")
             self.assertNotIn("Canary", c.get(url).text)
+            search = self.url+"?project=pilot&view=search"
+            result = c.post(search, data=dict(action="search", query="Canary"))
+            self.assertEqual(result.status_code, 200)
+            self.assertNotIn(record, result.text)
             self.run_as("amy", "delegate", agent="bot", scope="*", actions=[])
             self.assertNotIn("Canary", str(call("search", query="Canary")))
             self.assertTrue(call("material", resource=record)["isError"])

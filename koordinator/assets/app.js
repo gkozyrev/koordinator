@@ -102,7 +102,7 @@ document.querySelector('[data-connect]')?.addEventListener('submit', async event
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     manual.hidden = client !== 'other';
     instructions.hidden = !manual.hidden;
-    instructions.querySelector('input').value = 'file=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/gkozyrev/koordinator/v0.2.1/install/connect.py -o "$file" && python3 "$file" ~/Downloads/' + link.download;
+    instructions.querySelector('input').value = 'file=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/gkozyrev/koordinator/v1.0.0/install/connect.py -o "$file" && python3 "$file" ~/Downloads/' + link.download;
     const fresh = await (await fetch(location.href)).text();
     const updatedList = new DOMParser().parseFromString(fresh, 'text/html').querySelector('.ai-connect .office-card:last-child');
     if (updatedList) document.querySelector('.ai-connect .office-card:last-child').replaceWith(updatedList);
@@ -110,5 +110,95 @@ document.querySelector('[data-connect]')?.addEventListener('submit', async event
     error.hidden = false;
   } finally {
     button.disabled = false;
+  }
+});
+
+document.querySelector('[name="permanent"]')?.addEventListener('change', event => {
+  event.target.form.elements.expiration.disabled = event.target.checked;
+});
+document.addEventListener('input', event => {
+  if (event.target.matches('[data-filter]')) {
+    const query = event.target.value.toLocaleLowerCase().trim();
+    document.querySelectorAll('[data-match]').forEach(row => {
+      row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
+    });
+  }
+});
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-mark]');
+  if (!button) return;
+  const text = button.form.elements.text;
+  const mark = button.dataset.mark;
+  const start = text.selectionStart, end = text.selectionEnd;
+  const suffix = mark.startsWith('*') ? mark : '';
+  text.setRangeText(mark + text.value.slice(start, end) + suffix, start, end);
+  text.setSelectionRange(start + mark.length, end + mark.length);
+  text.focus();
+});
+function sidePanel(details) {
+  const summary = details.querySelector('summary');
+  const form = details.querySelector('form');
+  if (!form || !summary) return;
+  const panel = document.createElement('dialog');
+  panel.className = 'sheet-panel';
+  const head = document.createElement('div');
+  head.className = 'dialog-head';
+  const title = document.createElement('h2');
+  title.textContent = summary.textContent;
+  const close = document.createElement('button');
+  close.textContent = '×';
+  close.setAttribute('aria-label', document.documentElement.lang === 'ru' ? 'Закрыть' : 'Close');
+  close.onclick = () => panel.close();
+  head.append(title, close);
+  panel.append(head);
+  summary.addEventListener('click', event => {
+    event.preventDefault();
+    document.body.append(panel);
+    panel.append(form);
+    panel.showModal();
+  });
+  panel.onclose = () => { details.append(form); panel.remove(); };
+}
+document.querySelectorAll('details.sheet,details.action.ask').forEach(sidePanel);
+document.querySelectorAll('select[data-search],select[name=recipient]').forEach(select => {
+  const box = document.createElement('details');
+  box.className = 'lookup';
+  const trigger = document.createElement('summary');
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = select.dataset.search || (document.documentElement.lang === 'ru' ? 'Поиск сотрудников' : 'Search teammates');
+  select.after(box);
+  box.append(trigger, search);
+  const buttons = Array.from(select.options, option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = option.text;
+    button.onclick = () => {
+      select.selectedIndex = option.index;
+      trigger.textContent = option.text;
+      box.open = false;
+      trigger.focus();
+    };
+    box.append(button);
+    return button;
+  });
+  if (!buttons.length) return;
+  select.hidden = true;
+  trigger.textContent = select.selectedOptions[0].text;
+  box.ontoggle = () => { if (box.open) search.focus(); };
+  search.oninput = () => buttons.forEach(b => {
+    b.hidden = !b.textContent.toLocaleLowerCase().includes(search.value.toLocaleLowerCase());
+  });
+  search.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); buttons.find(b => !b.hidden)?.click(); }
+  };
+  select.oninvalid = event => { event.preventDefault(); box.open = true; search.focus(); };
+});
+document.addEventListener('keydown', event => {
+  const search = document.querySelector('[data-project-search]');
+  if (search && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' &&
+      !document.querySelector('dialog[open], [data-dirty]')) {
+    event.preventDefault();
+    search.click();
   }
 });

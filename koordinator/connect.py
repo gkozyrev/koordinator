@@ -1,6 +1,6 @@
 """Issue project-scoped credentials to the signed-in sponsor."""
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape
 from time import time
 
@@ -32,12 +32,20 @@ async def connect(request, directory, org, actor, headers):
                     return RedirectResponse(f"connect?project={project}", 303, headers=headers)
                 client = fields.get("client")
                 require(fields.get("action") == "create" and client in CLIENTS)
-                days = int(fields.get("days", "7"))
-                require(days > 0)
-                expires = int(time()) + days * 86400
-                require(expires <= 253402300799)
+                permanent = fields.get("permanent") == "yes"
+                if permanent:
+                    expires = None
+                elif "expiration" in fields:
+                    deadline = datetime.strptime(fields["expiration"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                    expires = int(deadline.timestamp())
+                    require(expires > time())
+                else:
+                    days = int(fields.get("days", "7"))
+                    require(days > 0)
+                    expires = int(time()) + days * 86400
+                    require(expires <= 253402300799)
                 login = f"{client}-{secrets.token_hex(10)}"
-                token = directory.grant(org.key, project, login, "agent", sponsor=actor, expires=expires)
+                token = directory.grant(org.key, project, login, "agent", sponsor=actor, expires=expires, permanent=permanent)
                 return JSONResponse(dict(client=client, project=project, agent=login, expires=expires,
                                          url=f"http://127.0.0.1:{request.url.port}/w/{org.key}/mcp", token=token),
                                     headers={**headers, "Content-Disposition": f'attachment; filename="{login}.json"'})
@@ -46,17 +54,18 @@ async def connect(request, directory, org, actor, headers):
     with store.connection() as db:
         allowed = "write" in rights(db, actor)
         agents = db.execute("""SELECT login,expires FROM access WHERE sponsor=? AND role='agent'
-                               AND enabled=1 AND expires>? ORDER BY expires""", (actor, time())).fetchall()
+                               AND enabled=1 AND (expires IS NULL OR expires>?) ORDER BY expires""", (actor, time())).fetchall()
     rows = "".join(f"""<form method="post" class="ai-row"><span>{escape(login)}<br>
-        <small>{tr("Expires")} {datetime.fromtimestamp(expiry, timezone.utc):%Y-%m-%d %H:%M} UTC</small></span>
+        <small>{tr("Expires") + datetime.fromtimestamp(expiry, timezone.utc).strftime(" %Y-%m-%d %H:%M UTC") if expiry else tr("No expiration")}</small></span>
         <input type="hidden" name="agent" value="{escape(login)}">
         <button class="button secondary" name="action" value="revoke">{tr("Revoke")}</button></form>"""
         for login, expiry in agents)
-    options = "".join(f'<option value="{key}">{tr(name)}</option>' for key, name in CLIENTS.items())
+    options = "".join(f'<label class="template-client"><input type="radio" name="client" value="{key}" {"checked" if key=="codex" else ""}>{tr(name)}</label>'  for key, name in CLIENTS.items())
     setup = f"""<form method="post" data-connect>
         <input type="hidden" name="action" value="create">
-        <div class="ai-row"><label>{tr("AI client")}<select name="client">{options}</select></label>
-        <label>{tr("Access in days")}<input type="number" name="days" min="1" value="7" required></label>
+        <div class="clients">{options}</div><div class="ai-row">
+        <label>{tr("Expiration date")} · UTC<input type="date" name="expiration" min="{datetime.now(timezone.utc).date()+timedelta(days=1)}" value="{datetime.now(timezone.utc).date()+timedelta(days=7)}"></label>
+        <label><input type="checkbox" name="permanent" value="yes"> {tr("No expiration")}</label>
         <button class="button primary">{tr("Download connection")}</button></div></form>
         <p hidden data-error role="alert">{tr("Check your project permissions and try again.")}</p>
         <section hidden data-instructions>
@@ -66,6 +75,7 @@ async def connect(request, directory, org, actor, headers):
         <p hidden data-manual>{tr("Use the URL and bearer token from the private file in your MCP client. Keep the tunnel open.")}</p>""" if allowed else tr("Connecting AI requires write access.")
     return HTMLResponse(page(f"""<main class="container ai-connect"><a href="./?project={project}">← {tr('Back to tasks')}</a>
         <h1>{tr('Connect your AI')}</h1><p>{escape(org.title)} · {project} · {escape(actor)}</p>
+        <p><a href="./?project={project}&amp;view=memory">{tr("Work contexts")}</a> · {tr("Memory access requires separate delegation.")}</p>
         <section class="panel office-card"><h2>{tr("New connection")}</h2>
         <p>{tr("Your AI can read and write in this project. Keep the downloaded file private.")}</p>{setup}</section>
         <section class="panel office-card"><h2>{tr("Active connections")}</h2>

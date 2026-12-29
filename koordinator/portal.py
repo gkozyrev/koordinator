@@ -13,7 +13,7 @@ from starlette.routing import Route
 
 from koordinator.i18n import localized, tr
 from koordinator.dashboard import HEADERS, dashboard, dashboard_asset, login_page, setup_page
-from koordinator.dashboard_views import page
+from koordinator.dashboard_views import menu, page
 from koordinator.server import create_app
 
 
@@ -92,11 +92,14 @@ def portal(directory, port, *, setup=None):
                         selected = form.get("key")
                         if not session or selected not in directory.memberships(session["name"]):
                             return Response(status_code=404)
+                        target = form.get("project")
+                        if target and target not in directory.orgs[selected].visible(directory.memberships(session["name"])[selected]):
+                            return denied()
                         session.update(active=selected, local={})
                         sessions.pop(sid)
                         sid = secrets.token_urlsafe(32)
                         sessions[sid] = session
-                        return redirect(f"/w/{selected}/", sid)
+                        return redirect(f"/w/{selected}/" + (f"?project={target}" if target else ""), sid)
                     name = form.get("username")
                     version = await accounts.authenticate(name, form.get("password"))
                     if version is None:
@@ -127,14 +130,45 @@ def portal(directory, port, *, setup=None):
             return denied()
         org = directory.orgs[key]
         request.scope["org_admin"] = directory.admin(key, alias)
+        def decorate(response, section=None):
+            if not isinstance(response, HTMLResponse):
+                return response
+            html = response.body.decode()
+            if section:
+                available = org.visible(alias)
+                if not available:
+                    return response
+                current = request.query_params.get("project")
+                if current not in available:
+                    current = available[0]
+                side = menu(current, available, alias, section, (org.title, request.scope["org_admin"]))
+                side = side.replace('href="/?', 'href="./?').replace('class="project-picker"', 'action="./" class="project-picker"')
+                side = side.replace('<form method="post"><button class="logout"', '<form action="/" method="post"><button class="logout"')
+                html = html.replace('<body class="">', '<body class=""><div class="shell">'+side, 1).replace('</body>', '</div></body>')
+            else:
+                html = html.replace('href="/?', 'href="?')
+            switch = f'<a class="switch" href="/">{escape(org.title)} <span>⇄</span></a>'
+            if switch in html:
+                choices = []
+                for other, login in directory.memberships(session["name"]).items():
+                    company = directory.orgs[other]
+                    buttons = "".join(f'<button name="project" value="{name}">{name}</button>'
+                                      for name in company.visible(login))
+                    choices.append(f'<form action="/" method="post"><strong>{escape(company.title)}</strong>'
+                                   f'<input type="hidden" name="action" value="switch">'
+                                   f'<input type="hidden" name="key" value="{other}">{buttons}</form>')
+                picker = f'<details class="companies"><summary>{escape(org.title)} ⇄</summary>{"".join(choices)}<a href="/">{tr("Organizations")}</a></details>'
+                html = html.replace(switch, picker, 1)
+            return HTMLResponse(html, status_code=response.status_code, headers=HEADERS)
+
         if request.url.path.endswith("/connect"):
             from koordinator.connect import connect
-            return await connect(request, directory, org, alias, HEADERS)
+            return decorate(await connect(request, directory, org, alias, HEADERS), "connect")
         if request.url.path.endswith("/team"):
             if not request.scope["org_admin"]:
                 return denied()
             from koordinator.office import manage
-            return await manage(request, directory, org, alias, HEADERS, session["local"])
+            return decorate(await manage(request, directory, org, alias, HEADERS, session["local"]), "team")
         if request.scope["org_admin"] and not org.visible(alias):
             return RedirectResponse(f"/w/{key}/team", 303, headers=HEADERS)
         if "project" not in request.query_params:
@@ -154,10 +188,7 @@ def portal(directory, port, *, setup=None):
         session["version"] = state["version"]
         if response.headers.get("location", "").startswith("/?"):
             response.headers["location"] = f"/w/{key}/" + response.headers["location"][1:]
-        if isinstance(response, HTMLResponse):
-            return HTMLResponse(response.body.decode().replace('href="/?', 'href="?'),
-                                status_code=response.status_code, headers=HEADERS)
-        return response
+        return decorate(response, "profile" if request.query_params.get("account") == "1" and isinstance(response, HTMLResponse) and b'class="login-card"' in response.body else None)
 
     async def join(request):
         from koordinator.invite_views import join as join_page

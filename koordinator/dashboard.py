@@ -86,7 +86,9 @@ def password_page(user, project, error=""):
 <label>{tr('Repeat new password')}<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
 <button class="button primary">{tr('Save')}</button>
 </form><p class="account-back"><a href="{escape(back)}">{tr('Back to tasks')}</a></p></section></main>"""
-    return HTMLResponse(page(body, tr('Change your password'), "login-page"), status_code=422 if error else 200, headers=HEADERS)
+    if project:
+        body = f'<main class="container profile-page"><h1>{tr("My profile")}</h1><p>{escape(user)} · {escape(project)}</p><section class="login-card">' + body.split('<section class="login-card">', 1)[1]
+    return HTMLResponse(page(body, tr('Change your password'), "" if project else "login-page"), status_code=422 if error else 200, headers=HEADERS)
 
 
 async def dashboard(request: Request, projects, passwords, public_origins, public_users, decision_owners, *, identity=None):
@@ -138,6 +140,11 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
     try:
         project, store = projects.select(user, params.get("project", available[0]))
         members = projects.members(project)
+        if identity and params.get("view") == "search" and (form is None or form.get("action") == "search"):
+            from koordinator.library_view import search_page
+            query = (form or {}).get("query", "")
+            return HTMLResponse(search_page(store, project, available, (projects.title, request.scope.get("org_admin")),
+                                            query if isinstance(query, str) else ""), headers=HEADERS)
         if identity and (params.get("view") == "memory" or (form and form.get("action") == "memory")):
             from koordinator.memory.interfaces import view
             return view(store, project, projects.title, form, HEADERS, available, request.scope.get("org_admin"), params, projects)

@@ -1,12 +1,12 @@
 # Deploy a private team workspace
 
-[Русский](TEAM_RU.md) · [Release v0.2.1](https://github.com/gkozyrev/koordinator/releases/tag/v0.2.1) · [Security](../SECURITY.md)
+[Русский](TEAM_RU.md) · [Release v1.0.0](https://github.com/gkozyrev/koordinator/releases/tag/v1.0.0) · [Security](../SECURITY.md)
 
-This is a self-hosted preview. Use one trusted Linux server (AMD64 or ARM64) with Docker Compose 2.23.1+, curl, sha256sum and port 8877 available on loopback. The server needs access to GitHub, GHCR and Docker Hub. Keep the service private. Give teammates SSH forwarding access to 127.0.0.1:8877, without access to the operator's files or Docker socket. No public registration, external database or AI provider key is needed.
+This is the self-hosted edition. Use one trusted Linux server (AMD64 or ARM64) with Docker Compose 2.23.1+, curl, sha256sum and port 8877 available on loopback. The server needs access to GitHub, GHCR and Docker Hub. Keep the service private. Give teammates SSH forwarding access to 127.0.0.1:8877, without access to the operator's files or Docker socket. No public registration, external database or AI provider key is needed.
 
 ## 1. Operator — install once
 
-Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v0.2.1 release file only.
+Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.0.0 release file only.
 
 Download [koordinator.sh](https://raw.githubusercontent.com/gkozyrev/koordinator/main/install/koordinator.sh) or copy it from this folder. Review it and run:
 
@@ -28,7 +28,7 @@ In a private terminal on the server, from the installation directory, run `docke
 
 ## 3. Operator — issue individual access
 
-Version 0.2.1 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Manage access**. Use the helper below for v0.1.0 or a separate AI credential.
+Version 1.0.0 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Manage access**. Use the helper below for v0.1.0 or a separate AI credential.
 
 In the same server directory, replace sam with a new teammate login or the owner's existing login. Use a separate invitation for each person.
 
@@ -40,7 +40,7 @@ The helper creates a worker in main for a new login. Existing active members wit
 
 ## 4. Teammate — connect
 
-**Menu → Connect your AI** is available to members with write access. Select the project first, choose a client and duration, and save the private file in Downloads. With Python 3 and curl on macOS or Linux, run the displayed command once and restart the client. Keep the existing portal tunnel open. Codex and Claude Code use their CLI, Cursor uses ~/.cursor/mcp.json. The local bridge reads the credential from ~/.koordinator. The client entry persists until removed. Revoke the credential on the same page. Other clients use the URL and bearer token from the file. Never paste the file into a chat.
+**Menu → Connect your AI** is available to members with write access. Select the project first, choose a client and expiration date (UTC) or No expiration, and save the private file in Downloads. With Python 3 and curl on macOS or Linux, run the displayed command once and restart the client. Keep the existing portal tunnel open. Codex and Claude Code use their CLI, Cursor uses ~/.cursor/mcp.json. The local bridge reads the credential from ~/.koordinator. The client entry persists until removed. Revoke the credential on the same page. Other clients use the URL and bearer token from the file. Never paste the file into a chat.
 
 ### Legacy operator-issued invite
 

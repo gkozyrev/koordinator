@@ -8,6 +8,10 @@
 
 Koordinator is a **self-hosted knowledge base and task manager** for your team and its AI agents. Ask Codex or Claude Code what the team decided, who’s working on it and what’s next. Each teammate uses their own AI account. Koordinator shares project context through MCP and keeps private chat history out of the workspace.
 
+## Work contexts in 1.0
+
+Open **Work contexts** to start a private collection, add material, or preview a change in who can see it. Use **Access** to delegate specific memory actions to a connected AI. Project documents, tasks and existing files retain their original project permissions. [Memory guide](docs/MEMORY.md) · [Русский](docs/MEMORY_RU.md) · [Upgrade notes](install/RELEASE.md)
+
 ## Work from chat or open the app
 
 > I’m taking the homepage banner for the summer sale. Check Maya’s launch email task and ask her which offer to use.
