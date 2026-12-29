@@ -2,6 +2,8 @@
 
 Create a project with a lead and a worker, then check their separate permissions.
 
+Using the release? [Connect teammates to the existing main project](@start). The example below uses a separate workspace.
+
 ## Provision a team
 
 This independent example uses the database from [installation](@start) and a fresh namespace. Run in one shell from the repository root with KOORDINATOR_DSN set. Choose passwords privately at the prompts.

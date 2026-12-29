@@ -2,6 +2,8 @@
 
 Grant temporary project access, verify it with project_overview and ask a teammate a question.
 
+Using the release? [Connect teammates to the existing main project](@start). The example below uses a separate workspace.
+
 ## Operator setup
 
 Use the [team example](@team) with the same shell, namespace and DSN. Stop its server first. Here editor is the sponsor's project login. Choose a new agent login and an unused private token path for first provisioning.

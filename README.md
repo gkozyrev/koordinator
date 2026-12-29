@@ -20,10 +20,10 @@ Sam’s agent finds the related task through the shared `summer-sale` key. Maya 
 
 ## Set the rules once
 
-[Connect an agent over MCP](docs/LOCAL.md#connect-an-agent), then add instructions like these to your project’s `AGENTS.md` or `CLAUDE.md`. Replace `launch` and Maya with your project key and decision owner.
+[Connect an agent over MCP](install/README.md#4-teammate--connect), then add instructions like these to your project’s `AGENTS.md` or `CLAUDE.md`. Replace `main` and Maya with your project key and decision owner.
 
 ```text
-Use Koordinator MCP for project "launch".
+Use Koordinator MCP for project "main".
 - Before drafting, check related tasks and decisions for agreed details.
 - When I take on work, register my task and flag overlaps.
 - Answer routine questions sent to your agent login from approved project notes.
@@ -35,11 +35,13 @@ The agent works within the permissions you grant. People approve reviews. For re
 
 ## Self-host Koordinator
 
+**Deploy for your team** · [Install, invite teammates and verify access](install/README.md) · [Инструкция для отдела на русском](install/TEAM_RU.md)
+
 Give your coding agent this prompt.
 
-> Set up Koordinator from https://github.com/gkozyrev/koordinator on my chosen server. Read AGENTS.md and START.md first. Verify both services, keep the portal private and let me complete owner registration. Never paste the setup link or credentials into chat.
+> Set up Koordinator from https://github.com/gkozyrev/koordinator on my chosen server. Read START.md and install/README.md first. Use a single installation. Verify both services, keep the portal private and let me complete owner registration. Never paste the setup link or credentials into chat.
 
-Or run these commands in an empty directory on a trusted AMD64 or ARM64 server with Docker Compose 2.23.1 or later.
+For a manual installation without the helper, run these commands in an empty directory on a trusted AMD64 or ARM64 server with Docker Compose 2.23.1 or later.
 
 ```sh
 curl -fL https://github.com/gkozyrev/koordinator/releases/latest/download/compose.yaml -o compose.yaml
@@ -58,7 +60,7 @@ The release includes PostgreSQL setup. The interface supports English and Russia
 | I want to… | Start here |
 | --- | --- |
 | Try a two-person review | [Sample workspace](AGENTS.md#run-the-sample-workspace) |
-| Create a team and grant access | [Operator guide](docs/LOCAL.md) |
+| Create a team and grant access | [Team guide](install/README.md) |
 | Back up or import a workspace | [PostgreSQL and recovery](docs/POSTGRES.md) |
 | Build searchable docs and Markdown for agents | [Documentation site](docs-site/README.md) |
 | Understand the code | [Architecture](docs/architecture.md) · [Roadmap](docs/roadmap.md) |

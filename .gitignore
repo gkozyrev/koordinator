@@ -22,3 +22,8 @@ runtime.env
 *.pyc
 .idea/
 .vscode/
+
+# Private self-hosted installation data
+koordinator.invite
+invitation.*/
+*.dump

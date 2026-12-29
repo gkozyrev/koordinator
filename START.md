@@ -1,5 +1,7 @@
 # Install Koordinator
 
+[Team deployment and first invitations](install/README.md) · [Развёртывание для команды](install/TEAM_RU.md)
+
 Choose one path on a trusted server with Docker and [Compose 2.23.1 or later](https://docs.docker.com/reference/compose-file/configs/). For a new installation, use the release image for AMD64 or ARM64.
 
 ## From a release

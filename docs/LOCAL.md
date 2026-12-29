@@ -1,5 +1,7 @@
 # Local workspace guide
 
+For an existing release installation, [connect your team to main](../install/README.md). The examples below create separate development workspaces.
+
 [Quick start](../AGENTS.md#run-the-sample-workspace) · [Русский](LOCAL_RU.md) · [Architecture](architecture.md)
 
 Use a trusted machine with Python 3.12 and a dedicated local PostgreSQL database. The commands below assume a virtual environment with the repository requirements installed. Set `KOORDINATOR_DSN` in the server environment. The database role needs permission to create schemas. Keep credentials outside the repository. See [PostgreSQL and Compose](POSTGRES.md) for database creation, upgrades and backups.
