@@ -430,3 +430,23 @@ th { color:var(--muted); font-size:.8rem; font-weight:400; white-space:nowrap; p
 .ai-row span { overflow-wrap:anywhere; }
 .ai-connect [readonly] { width:100%; font-family:monospace; margin-bottom:12px; }
 .ai-connect [hidden] { display:none; }
+.memory-board { display:grid; grid-template-columns:minmax(260px,1fr) minmax(0,2fr); gap:2.5rem; margin-top:2rem }
+.memory-row { display:block; padding:1rem 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.memory-row small,.memory-row code { display:block; margin-top:.3rem }
+.memory-search { display:flex; gap:.6rem; margin:1rem 0 }
+.memory-search input { flex:1 }
+.memory-options { margin-top:2.5rem }
+.memory .office-form input[type=checkbox] { width:1.2rem; height:1.2rem }
+.memory .office-form { margin-bottom:1rem }
+.memory dl { display:grid; grid-template-columns:minmax(6rem,auto) 1fr; gap:.4rem 1rem; margin:.6rem 0 }
+.memory dt { color:var(--muted) }
+.memory dd { min-width:0; margin:0; white-space:pre-wrap; overflow-wrap:anywhere }
+.memory dd>div { border-left:1px solid var(--line); padding-left:.75rem }
+@media(max-width:780px) {
+  .memory-board,.memory dl { grid-template-columns:1fr }
+  .memory .tabs,.memory .page-heading { flex-wrap:wrap }
+}
+.memory-search { flex-wrap:wrap }
+.memory-wide { flex-basis:100%; display:flex; gap:.45rem; align-items:center; font-size:.9rem; color:var(--muted) }
+.memory-wide input { flex:none; width:1rem; height:1rem }
+.memory-board aside>div.office-card { border-top:0; padding-top:0 }

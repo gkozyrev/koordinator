@@ -3,18 +3,12 @@ import json
 from contextlib import contextmanager
 from time import time
 
+from koordinator.authorization import ROLES, require, resolve
 from koordinator.i18n import tr
 from koordinator.postgres import Scope
 from koordinator.store import CoordinationError, Store, timestamp
 
 
-ROLES = {
-    "viewer": {"read"},
-    "worker": {"read", "write", "files"},
-    "lead": {"read", "write", "files", "assign", "manage"},
-    "legacy": {"read", "write", "files", "assign"},
-    "agent": {"read", "write"},
-}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS access (
     login TEXT PRIMARY KEY, role TEXT NOT NULL, sponsor TEXT, expires INTEGER,
@@ -45,11 +39,6 @@ CREATE TABLE IF NOT EXISTS finding (
 """
 
 
-def require(ok, message="Insufficient permissions"):
-    if not ok:
-        raise CoordinationError(tr(message))
-
-
 def event(db, actor, action, subject, note=""):
     db.execute("""INSERT INTO event(at,actor,sponsor,action,subject,note)
                   VALUES(?,?,(SELECT sponsor FROM access WHERE login=?),?,?,?)""",
@@ -57,16 +46,7 @@ def event(db, actor, action, subject, note=""):
 
 
 def rights(db, user):
-    row = db.execute("SELECT * FROM access WHERE login=? AND enabled=1", (user,)).fetchone()
-    if not row or (row["expires"] is not None and row["expires"] <= time()):
-        return set()
-    allowed = ROLES[row["role"]]
-    if row["role"] == "agent":
-        sponsor = db.execute("SELECT role FROM access WHERE login=?", (row["sponsor"],)).fetchone()
-        if not sponsor or sponsor[0] == "agent":
-            return set()
-        return allowed & rights(db, row["sponsor"])
-    return allowed
+    return set(resolve(db, user, time()).permissions)
 
 
 class Workspace(Store):

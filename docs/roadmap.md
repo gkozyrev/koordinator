@@ -15,7 +15,7 @@ These are areas of one application. The proposed capabilities have no release da
 | Tasks | Owners, status, checklists and shared area keys | Suggest related work across departments and explain each match |
 | Agents | Scoped MCP tools and time-limited grants | Notify affected participants when a decision changes |
 | Drive | Task attachments stored in PostgreSQL | Versioned files, customer storage connectors and dependency tracking |
-| Knowledge | Versioned documents and rules | Search by meaning across authorized materials |
+| Knowledge | Private contexts, classified fragments, evidence links and optional semantic search | More source adapters and richer indexing |
 | Decisions | Questions, recorded answers and an event log | Give the responsible person one review queue with consequences of delay |
 | Flow | Linear processes with review steps | Connect approvals to evidence of delivery and acceptance |
 
@@ -23,7 +23,9 @@ A useful future test for Drive is a price change. Can the team identify every pr
 
 Managed hosting, billing and isolation for independent customers are future work. The local preview does not automatically detect contradictory text or edit external files.
 
-## External integrations (proposed)
+## External integrations
+
+The [memory guide](MEMORY.md) covers the project catalog, JSON polling, signed webhooks and public GitHub issue reads available in this checkout. The following workflows are proposals beyond those adapters.
 
 Teams should be able to start with Koordinator’s own tasks, documents and decisions, connect existing systems, or mix both in one project. An administrator connects each service once. Teammates use their existing Koordinator MCP connection to work across the sources they can access.
 

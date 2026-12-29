@@ -38,6 +38,8 @@ def portal(directory, port, *, setup=None):
         # Managers must enter and exit their cancel scopes in the same task.
         async with anyio.create_task_group() as group:
             app.state.managers = group
+            from koordinator.memory.worker import run_worker
+            group.start_soon(run_worker, directory)
             for org in directory.orgs.values():
                 await group.start(serve_org, org)
             try:
@@ -178,6 +180,15 @@ def portal(directory, port, *, setup=None):
             headers = dict(scope["headers"])
             if headers.get(b"host") != host.encode():
                 return await Response(status_code=404)(scope, receive, send)
+            if (len(path) == 6 and path[1] == "w" and path[3] == "hook" and scope["method"] == "POST"):
+                from koordinator.memory.sources import accept_hook
+                data = bytearray()
+                async for chunk in Request(scope, receive).stream():
+                    if len(data)+len(chunk) > 2**20:
+                        return await Response(status_code=413)(scope, receive, send)
+                    data.extend(chunk)
+                response = await anyio.to_thread.run_sync(accept_hook, directory, path, headers, bytes(data))
+                return await response(scope, receive, send)
             if len(path) == 4 and path[1] == "w" and path[3] == "mcp":
                 service = services.get(path[2])
                 if not service:

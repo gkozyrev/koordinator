@@ -263,6 +263,8 @@ def create_app(
         return store.respond(user, question_id, action, text)
 
     if workspace:
+        from koordinator.memory.interfaces import register as register_memory
+        register_memory(server, projects, actor, read_only)
         from koordinator.team import register
         register(server, projects, dashboard_origin, actor, read_only)
 

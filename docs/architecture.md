@@ -37,3 +37,11 @@ flowchart LR
 4. [workspace.py](../koordinator/workspace.py) applies project roles and manages processes, document versions, issues and events. [store.py](../koordinator/store.py) persists tasks, questions, decisions and attachment bytes. Overlap detection compares area keys on unfinished tasks within a project.
 
 The browser and MCP paths share project data. Test permissions through both paths when changing access rules. The original server has a separate authorization model covered by [compatibility tests](../tests/test_bridge.py).
+
+## Project memory
+
+The PostgreSQL portal adds [memory operations](MEMORY.md). The web forms and MCP tools use the same validated commands in [memory](../koordinator/memory/). [authorization.py](../koordinator/authorization.py) resolves project membership and the sponsor ceiling. Memory applies context, team, category, origin and delegation checks inside this boundary. Existing project tasks, review workflows, files and decisions remain project-wide. Use a private memory context for unpublished material. A shared task or attachment does not become private when referenced by a note.
+
+Project tables hold intake versions, processing leases, fragments, graph edges, derived-document dependencies, policies and a separate access-controlled audit. The portal worker polls configured sources and indexes versions. Failed jobs retry with a delay, expired leases can be reclaimed and stale completions cannot overwrite newer versions. The common authorization layer filters before ranking. The cross-project search uses one organization snapshot. Separated installations do not exchange data.
+
+Restore the catalog and project schemas together under the same root. Keep operator provider configuration separate. A database operator can read all project data. Upstream revocation becomes effective on receipt of an updated ACL, a failed refresh or expiry of the current authorization window. Clients may retain answers already returned. Review the [acceptance notes](proposals/memory/acceptance.ru.md) for test coverage and limitations.

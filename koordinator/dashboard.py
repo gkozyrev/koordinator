@@ -138,6 +138,9 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
     try:
         project, store = projects.select(user, params.get("project", available[0]))
         members = projects.members(project)
+        if identity and (params.get("view") == "memory" or (form and form.get("action") == "memory")):
+            from koordinator.memory.interfaces import view
+            return view(store, project, projects.title, form, HEADERS, available, request.scope.get("org_admin"), params, projects)
         if identity and (params.get("view") == "office" or (form and form.get("action") == "office")):
             from koordinator.office import office
             return office(store, project, projects.title, form, params, HEADERS, available, request.scope.get("org_admin"))
