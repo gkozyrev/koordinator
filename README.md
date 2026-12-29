@@ -4,7 +4,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/gkozyrev/koordinator)](https://github.com/gkozyrev/koordinator/releases/latest) [![CI](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gkozyrev/koordinator/actions/workflows/ci.yml)
 
-[Website](https://koordinator.work) · [Self-host](START.md) · [Connect an agent](docs/LOCAL.md#connect-an-agent) · [Agent instructions](AGENTS.md) · [Русский](docs/LOCAL_RU.md)
+[Website](https://koordinator.work) · [Self-host](START.md) · [Connect an agent](docs/LOCAL.md#connect-an-agent) · [Project memory (source checkout)](docs/MEMORY.md) · [Agent instructions](AGENTS.md) · [Русский](docs/LOCAL_RU.md)
 
 Koordinator is a **self-hosted knowledge base and task manager** for your team and its AI agents. Ask Codex or Claude Code what the team decided, who’s working on it and what’s next. Each teammate uses their own AI account. Koordinator shares project context through MCP and keeps private chat history out of the workspace.
 

@@ -18,3 +18,6 @@ koordinator/assets/*
 
 !koordinator/assets/plex-*.woff2
 !koordinator/assets/plex-OFL.txt
+!koordinator/memory/
+koordinator/memory/*
+!koordinator/memory/*.py

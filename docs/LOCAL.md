@@ -1,5 +1,7 @@
 # Local workspace guide
 
+[Project memory and access](MEMORY.md)
+
 For an existing release installation, [connect your team to main](../install/README.md). The examples below create separate development workspaces.
 
 [Quick start](../AGENTS.md#run-the-sample-workspace) · [Русский](LOCAL_RU.md) · [Architecture](architecture.md)
