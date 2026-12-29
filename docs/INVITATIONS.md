@@ -9,7 +9,7 @@ Open **Manage access** as an organization administrator. Choose one option.
 
 Copy the URL when it appears. Only a digest is retained in the catalog. A link remains active until revoked or used up. Revoking a shared link also cancels its pending requests. Existing members retain access until you change their project permissions separately.
 
-The existing portal uses 127.0.0.1. Each recipient must connect to the same server through their own [SSH tunnel](../install/README.md#2-owner--register-in-the-browser) before opening the link. New users choose their own username and password. Existing users enter their current credentials. After joining or approval, sign in and choose the organization. Browser membership does not issue an AI token.
+Use the [public portal address](../START.md#first-sign-in) for team invitations. New users choose their own username and password. Existing users enter their current credentials. After joining or approval, sign in and choose the organization. Browser membership does not issue an AI token.
 
 ## Optional email
 

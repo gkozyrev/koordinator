@@ -59,7 +59,7 @@ docker compose up -d --wait
 docker compose logs coordinator
 ```
 
-Open the **private setup link** from the logs to create the owner account. For a remote server, [open an SSH tunnel first](START.md#first-sign-in). Keep the link and logs private.
+Open the **private setup link** from the logs to create the owner account. For a remote server, [configure the public HTTPS address first](START.md#first-sign-in). Keep the link and logs private.
 
 The release includes PostgreSQL setup. The interface supports English and Russian.
 

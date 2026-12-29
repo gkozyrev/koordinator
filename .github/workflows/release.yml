@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: [v1.0.0]
+    tags: [v1.0.1]
   release:
     types: [published]
 
@@ -71,8 +71,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           image=ghcr.io/gkozyrev/koordinator
-          docker buildx imagetools create -t "$image:latest" "$image:1.0.0"
-          gh release create v1.0.0 --verify-tag --title "Koordinator 1.0.0" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
+          docker buildx imagetools create -t "$image:latest" "$image:1.0.1"
+          gh release create v1.0.1 --verify-tag --title "Koordinator 1.0.1" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
       - name: Attach standalone Compose file
         if: github.event_name == 'release'
         env:

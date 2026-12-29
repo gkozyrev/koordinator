@@ -169,6 +169,27 @@ class Invitations(PostgresCase):
             self.assertIn("approve_join_request", team.capabilities(db, self.org, "other", "robot")["tools"])
         self.assertNotIn("candidate", self.org.members("other"))
 
+    @patch.dict(os.environ, KOORDINATOR_PUBLIC_URL="https://portal.example:8443/")
+    def test_public_connection(self):
+        origin = "https://portal.example:8443"
+        with TestClient(portal(self.directory, 8877), base_url=origin,
+                        headers={"Origin": origin, "Host": "127.0.0.1:8877"}) as browser:
+            browser.post("/", data=dict(username="owner", password=self.password))
+            browser.post("/", data=dict(action="switch", key=self.key))
+            path = f"/w/{self.key}/connect?project=main"
+            self.assertIn("Copy configuration", browser.get(path).text)
+            data = dict(action="create", client="codex")
+            self.assertEqual(browser.post(path, data=data, headers={"Origin": "https://elsewhere.example"}).status_code, 403)
+            response = browser.post(path, data=data, headers={"X-Forwarded-Host": "elsewhere.example"})
+            config = response.json()
+            self.assertNotIn("content-disposition", response.headers)
+            self.assertEqual(config["url"], origin + f"/w/{self.key}/mcp")
+            result = browser.post(config["url"], headers={"Host": "portal.example:8443",
+                "Authorization": "Bearer " + config["token"], "Accept": "application/json, text/event-stream"},
+                json=dict(jsonrpc="2.0", id=1, method="tools/call",
+                          params=dict(name="project_overview", arguments={"project": "main"})))
+            self.assertFalse(result.json()["result"].get("isError"))
+
     def test_self_service_connection(self):
         path = f"/w/{self.key}/connect?project=main"
         data = dict(action="create", client="codex", days="7")

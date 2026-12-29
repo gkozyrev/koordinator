@@ -39,7 +39,16 @@ Compose creates a private database and generates credentials automatically. No c
 2. Enter a workspace name, username and password of 12–256 characters. You become administrator and lead of project **main**. Choose **Русский** for Russian.
 3. Return to [Koordinator](http://127.0.0.1:8877/) to sign in. Setup closes after the first registration.
 
-On a remote host, open a tunnel from your computer with `ssh -N -L 8877:127.0.0.1:8877 user@server` and keep it open while using the link. The app binds to loopback on the host. PostgreSQL stays on the Compose network.
+For a remote server, terminate TLS at a reverse proxy on the host. Forward all paths including MCP to `http://127.0.0.1:8877`, preserving the public Host, Origin and Authorization headers. Keep PostgreSQL private. Disable logging of private links. Set the exact browser origin in `compose.override.yaml` alongside `compose.yaml` and run `docker compose up -d --wait` before first sign-in.
+
+```yaml
+services:
+  coordinator:
+    environment:
+      KOORDINATOR_PUBLIC_URL: https://tasks.example.org
+```
+
+Replace the example domain with yours. Use that HTTPS origin in place of the local address in the private setup link, keeping its path and query. Use the same HTTPS site to sign in and open **Menu → Connect your AI**. Custom installations with overrides should use the manual upgrade procedure below.
 
 ## Stop and restart
 
@@ -47,9 +56,9 @@ Run `docker compose stop` to stop, `docker compose up -d --wait` to restart and 
 
 ## Update a release installation
 
-For the standard Linux v0.1.0, v0.2.0 or v0.2.1 installation, download [update.sh](https://github.com/gkozyrev/koordinator/releases/download/v1.0.0/update.sh) into the original installation directory and run `sh update.sh` there. It pulls 1.0.0, pauses the application for a database backup, saves the configuration and credentials, changes the pin and waits for health. Keep the private backup off the server too. Verify sign-in, projects and MCP connectivity. See [recovery notes](install/RELEASE.md).
+For the standard Linux v0.1.0, v0.2.0, v0.2.1 or v1.0.0 installation, download [update.sh](https://github.com/gkozyrev/koordinator/releases/download/v1.0.1/update.sh) into the original installation directory and run `sh update.sh` there. It pulls 1.0.1, pauses the application for a database backup, saves the configuration and credentials, changes the pin and waits for health. Keep the private backup off the server too. Verify sign-in, projects and MCP connectivity. See [recovery notes](install/RELEASE.md).
 
-For a manual upgrade, change an existing `KOORDINATOR_VERSION=0.1.0` pin to `1.0.0` after backing up. Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
+For a manual upgrade, change an existing `KOORDINATOR_VERSION=0.1.0` pin to `1.0.1` after backing up. Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
 
 ```sh
 docker compose pull

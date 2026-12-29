@@ -2,14 +2,20 @@
 # Upgrade the standard Linux Compose installation in place.
 set -eu
 umask 077
-version=1.0.0
+version=1.0.1
 printf '%s  compose.yaml\n' 160e84e80d1bf602b76781159c509a9bc7b863012f232a63a946133e1846c3fb | sha256sum -c -
 if [ -n "${KOORDINATOR_VERSION:-}" ] || [ -L .env ] ||
-   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.0|latest)$/ {exit 1}' .env; }; then
+   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.[01]|latest)$/ {exit 1}' .env; }; then
     echo "Custom version or environment. Follow START.md for a manual update." >&2
     exit 1
 fi
-compose() { docker compose -f compose.yaml "$@"; }
+compose() {
+    if [ -f compose.override.yaml ]; then
+        docker compose -f compose.yaml -f compose.override.yaml "$@"
+    else
+        docker compose -f compose.yaml "$@"
+    fi
+}
 for service in db coordinator; do
     compose ps --status running --services | grep -qx "$service" || {
         echo "Run in the existing installation directory with both services running." >&2
@@ -21,6 +27,7 @@ compose pull coordinator
 backup=$(mktemp -d "$HOME/koordinator-backup.XXXXXXXX")
 echo "Private backup directory: $backup"
 cp compose.yaml "$backup/"
+if [ -f compose.override.yaml ]; then cp compose.override.yaml "$backup/"; fi
 if [ -f .env ]; then cp .env "$backup/"; fi
 compose exec -T db tar -C /credentials -cf - . > "$backup/credentials.tar"
 pin=$(mktemp ./.env.XXXXXXXX)

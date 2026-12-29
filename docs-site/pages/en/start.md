@@ -16,15 +16,13 @@ Use Docker Compose 2.23.1 or later. For an existing SQLite workspace, [plan the 
 
 ## First sign-in
 
-Open the latest private setup link from the logs. Never share the link or unredacted logs. For a remote server, run `ssh -N -L 8877:127.0.0.1:8877 user@server` on your computer first. Keep the tunnel open. Enter a workspace name, username and password of 12–256 characters. You become administrator and lead of **main**.
+Open the latest private setup link from the logs. Never share the link or unredacted logs. For remote access, configure the HTTPS origin as described in START.md and open the link on that domain. Enter a workspace name, username and password of 12–256 characters. You become administrator and lead of **main**.
 
 Use `docker compose stop` to stop and `docker compose up -d --wait` to restart. Keep the project name and both volumes, pgdata and credentials. [Back up the database](@postgres) before updates.
 
 ## Invite a teammate to main
 
-For the unmodified v0.1.0 release, copy install/koordinator.sh from the repository into the installation directory. After owner registration, run `sh koordinator.sh invite sam 168` there. Replace sam with the intended login. Share the private invite only with that user. Agent access lasts 168 hours.
-
-Save install/join.sh and koordinator.invite in Downloads. From a trusted project folder run `sh ~/Downloads/join.sh codex team` with your SSH destination in place of team. Use claude for Claude Code. Close the setup tunnel first. Check project_overview for main. See install/README.md in the repository for permissions and revocation.
+Use **Manage access** to invite a teammate. In **Connect your AI**, create a key and copy the private configuration to your client. Verify project_overview for main.
 
 ## Optional developer setup with Python
 

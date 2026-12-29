@@ -47,8 +47,8 @@ async def connect(request, directory, org, actor, headers):
                 login = f"{client}-{secrets.token_hex(10)}"
                 token = directory.grant(org.key, project, login, "agent", sponsor=actor, expires=expires, permanent=permanent)
                 return JSONResponse(dict(client=client, project=project, agent=login, expires=expires,
-                                         url=f"http://127.0.0.1:{request.url.port}/w/{org.key}/mcp", token=token),
-                                    headers={**headers, "Content-Disposition": f'attachment; filename="{login}.json"'})
+                                         url=str(request.base_url) + f"w/{org.key}/mcp", token=token),
+                                    headers=headers)
             except (CoordinationError, ValueError):
                 return Response(status_code=403)
     with store.connection() as db:
@@ -66,17 +66,22 @@ async def connect(request, directory, org, actor, headers):
         <div class="clients">{options}</div><div class="ai-row">
         <label>{tr("Expiration date")} · UTC<input type="date" name="expiration" min="{datetime.now(timezone.utc).date()+timedelta(days=1)}" value="{datetime.now(timezone.utc).date()+timedelta(days=7)}"></label>
         <label><input type="checkbox" name="permanent" value="yes"> {tr("No expiration")}</label>
-        <button class="button primary">{tr("Download connection")}</button></div></form>
+        <button class="button primary">{tr("Create API key")}</button></div></form>
         <p hidden data-error role="alert">{tr("Check your project permissions and try again.")}</p>
         <section hidden data-instructions>
-        <p>{tr("Run once on macOS or Linux with Python 3. Keep the portal tunnel open while using AI.")}</p>
-        <input readonly aria-label="Command"><button class="button secondary" data-copy-link data-done="{tr('Copied')}">{tr('Copy command')}</button>
-        <p>{tr("Restart your client and ask it to open the project.")}</p></section>
-        <p hidden data-manual>{tr("Use the URL and bearer token from the private file in your MCP client. Keep the tunnel open.")}</p>""" if allowed else tr("Connecting AI requires write access.")
+        <p>{tr("Copy the key now. It will only be shown once.")}</p>
+        <label>MCP URL<input readonly data-url></label>
+        <button type="button" class="button secondary" data-copy-field="url" data-done="{tr('Copied')}">{tr('Copy URL')}</button>
+        <label>{tr("API key")}<input type="password" autocomplete="off" readonly data-key></label>
+        <button type="button" class="button secondary" data-copy-field="key" data-done="{tr('Copied')}">{tr('Copy key')}</button>
+        <p>{tr("Use the URL and key for Bearer authentication.")} <strong data-guide></strong></p>
+        <button type="button" class="button primary" data-copy-field="config" data-done="{tr('Copied')}">{tr('Copy configuration')}</button>
+        <button type="button" class="button secondary" data-hide-key>{tr("Hide key")}</button>
+        </section>""" if allowed else tr("Connecting AI requires write access.")
     return HTMLResponse(page(f"""<main class="container ai-connect"><a href="./?project={project}">← {tr('Back to tasks')}</a>
         <h1>{tr('Connect your AI')}</h1><p>{escape(org.title)} · {project} · {escape(actor)}</p>
         <p><a href="./?project={project}&amp;view=memory">{tr("Work contexts")}</a> · {tr("Memory access requires separate delegation.")}</p>
         <section class="panel office-card"><h2>{tr("New connection")}</h2>
-        <p>{tr("Your AI can read and write in this project. Keep the downloaded file private.")}</p>{setup}</section>
+        <p>{tr("Your AI can read and write in this project. Keep the key and configuration private.")}</p>{setup}</section>
         <section class="panel office-card"><h2>{tr("Active connections")}</h2>
         {rows or tr("No active connections.")}</section></main>""", tr("Connect your AI")), headers=headers)

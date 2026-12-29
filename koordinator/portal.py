@@ -1,5 +1,7 @@
-"""Loopback-only multi-organization host. No legacy credentials or DB discovery."""
+"""Multi-organization host with an optional HTTPS origin. No legacy credentials or DB discovery."""
+import os
 import secrets
+from urllib.parse import urlsplit
 
 import anyio
 from contextlib import asynccontextmanager
@@ -20,6 +22,17 @@ from koordinator.server import create_app
 def portal(directory, port, *, setup=None):
     host = f"127.0.0.1:{port}"
     origin = f"http://{host}"
+    public = os.getenv("KOORDINATOR_PUBLIC_URL", "").rstrip("/")
+    address = urlsplit(public)
+    if public and (not public.startswith("https://") or not address.hostname or
+                   address.username is not None or public != f"https://{address.netloc}" or
+                   not address.netloc.isascii() or any(c in public for c in " \\\t\n\r")):
+        raise ValueError("KOORDINATOR_PUBLIC_URL must be an HTTPS origin")
+    hosts = {host.encode()}
+    origins = {origin.encode()}
+    if public:
+        hosts.add(address.netloc.encode())
+        origins.add(public.encode())
     accounts = directory.accounts
     sessions = {}
     cookie = f"coordinator_{port}"
@@ -27,7 +40,9 @@ def portal(directory, port, *, setup=None):
     setup_open = bool(setup) and directory.needs_setup()
 
     async def serve_org(org, *, task_status):
-        service, manager = create_app(org, {}, origin + "/mcp", port, passwords=accounts, workspace=True)
+        service, manager = create_app(org, {}, origin + "/mcp", port,
+                                      public_url=public + "/mcp" if public else None,
+                                      passwords=accounts, workspace=True)
         async with manager.run():
             services[org.key] = service
             task_status.started()
@@ -50,7 +65,7 @@ def portal(directory, port, *, setup=None):
     def redirect(path, sid=None):
         response = RedirectResponse(path, 303, headers=HEADERS)
         if sid:
-            response.set_cookie(cookie, sid, max_age=28800, httponly=True, samesite="strict")
+            response.set_cookie(cookie, sid, max_age=28800, httponly=True, samesite="strict", secure=bool(public))
         else:
             response.delete_cookie(cookie)
         return response
@@ -209,7 +224,7 @@ def portal(directory, port, *, setup=None):
         if scope["type"] == "http":
             path = scope["path"].split("/")
             headers = dict(scope["headers"])
-            if headers.get(b"host") != host.encode():
+            if headers.get(b"host") not in hosts:
                 return await Response(status_code=404)(scope, receive, send)
             if (len(path) == 6 and path[1] == "w" and path[3] == "hook" and scope["method"] == "POST"):
                 from koordinator.memory.sources import accept_hook
@@ -225,8 +240,11 @@ def portal(directory, port, *, setup=None):
                 if not service:
                     return await Response(status_code=401)(scope, receive, send)
                 return await service(dict(scope, path="/mcp", raw_path=b"/mcp"), receive, send)
-            if scope["method"] == "POST" and headers.get(b"origin") != origin.encode():
+            if scope["method"] == "POST" and headers.get(b"origin") not in origins:
                 return await Response(status_code=403)(scope, receive, send)
+            if public:
+                headers[b"host"] = address.netloc.encode()
+                scope = dict(scope, scheme="https", headers=list(headers.items()))
         return await app(scope, receive, send)
 
     return localized(dispatch)

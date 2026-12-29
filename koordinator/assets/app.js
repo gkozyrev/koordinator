@@ -80,34 +80,78 @@ document.querySelector('[data-copy-link]')?.addEventListener('click', async even
   button.textContent = button.dataset.done;
 });
 
+function connectionSettings({client, agent, token}, url) {
+  const name = 'koordinator-' + agent;
+  const headers = {Authorization: 'Bearer ' + token};
+  if (client === 'codex') {
+    return ['~/.codex/config.toml', '[mcp_servers.' + name + ']\nurl = ' + JSON.stringify(url) +
+      '\nhttp_headers = { Authorization = "' + headers.Authorization + '" }'];
+  }
+  const server = {url, headers};
+  if (client === 'claude') server.type = 'http';
+  const settings = client === 'other' ? server : {mcpServers: {[name]: server}};
+  const file = {cursor: '~/.cursor/mcp.json', claude: '.mcp.json', other: 'HTTP'}[client];
+  return [file, JSON.stringify(settings, null, 2)];
+}
+
+const connectionPanel = document.querySelector('[data-instructions]');
+function clearConnection() {
+  connectionPanel.hidden = true;
+  connectionPanel.querySelector('[data-key]').value = '';
+  connectionPanel.querySelectorAll('[data-copy-field]').forEach(button => {
+    button.onclick = null;
+    button.textContent = button.dataset.label || button.textContent;
+  });
+}
+if (connectionPanel) {
+  connectionPanel.querySelector('[data-hide-key]').onclick = clearConnection;
+  window.addEventListener('pagehide', clearConnection);
+}
+
 document.querySelector('[data-connect]')?.addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('button');
   button.disabled = true;
   const error = document.querySelector('[data-error]');
-  const instructions = document.querySelector('[data-instructions]');
-  const manual = document.querySelector('[data-manual]');
-  error.hidden = instructions.hidden = manual.hidden = true;
+  error.hidden = true;
+  clearConnection();
   try {
     const response = await fetch(location.href, {method: 'POST', body: new FormData(form)});
     if (!response.ok) throw new Error();
-    const blob = await response.blob();
-    const {agent, client} = JSON.parse(await blob.text());
-    if (!/^(codex|claude|cursor|other)-[a-f0-9]{20}$/.test(agent)) throw new Error();
-    const link = document.createElement('a');
-    link.download = agent + '.json';
-    link.href = URL.createObjectURL(blob);
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    manual.hidden = client !== 'other';
-    instructions.hidden = !manual.hidden;
-    instructions.querySelector('input').value = 'file=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/gkozyrev/koordinator/v1.0.0/install/connect.py -o "$file" && python3 "$file" ~/Downloads/' + link.download;
+    const issued = await response.json();
+    // A reverse proxy can replace Host with the internal service address.
+    const endpoint = new URL(issued.url);
+    const url = endpoint.protocol === 'https:' ? endpoint.href : new URL(endpoint.pathname, location.origin).href;
+    const [file, config] = connectionSettings(issued, url);
+    connectionPanel.querySelector('[data-url]').value = url;
+    connectionPanel.querySelector('[data-key]').value = issued.token;
+    connectionPanel.querySelector('[data-guide]').textContent = file;
+    const fields = {url, key: issued.token, config};
+    connectionPanel.querySelectorAll('[data-copy-field]').forEach(copy => {
+      copy.dataset.label = copy.textContent;
+      copy.onclick = async () => {
+        const value = fields[copy.dataset.copyField];
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch {
+          const field = document.createElement('textarea');
+          field.value = value;
+          connectionPanel.append(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) return;
+        }
+        copy.textContent = copy.dataset.done;
+      };
+    });
+    connectionPanel.hidden = false;
     const fresh = await (await fetch(location.href)).text();
     const updatedList = new DOMParser().parseFromString(fresh, 'text/html').querySelector('.ai-connect .office-card:last-child');
     if (updatedList) document.querySelector('.ai-connect .office-card:last-child').replaceWith(updatedList);
   } catch {
-    error.hidden = false;
+    if (connectionPanel.hidden) error.hidden = false;
   } finally {
     button.disabled = false;
   }
