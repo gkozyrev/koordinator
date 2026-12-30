@@ -4,6 +4,7 @@ import secrets
 from urllib.parse import urlsplit
 
 import anyio
+from psycopg.errors import UniqueViolation
 from contextlib import asynccontextmanager
 from html import escape
 from time import time
@@ -15,8 +16,10 @@ from starlette.routing import Route
 
 from koordinator.i18n import localized, tr
 from koordinator.dashboard import HEADERS, dashboard, dashboard_asset, login_page, setup_page
-from koordinator.dashboard_views import menu, page, workspace_shell
+from koordinator.dashboard_views import auth_page, menu, workspace_shell
 from koordinator.server import create_app
+from koordinator.store import CoordinationError
+from koordinator.workspace import rights
 
 
 def portal(directory, port, *, setup=None):
@@ -72,6 +75,20 @@ def portal(directory, port, *, setup=None):
             response.delete_cookie(cookie)
         return response
 
+    def organization_link(username):
+        if directory.server_admin(username):
+            return f'<a class="button secondary" href="/?new=organization">+ {tr("New organization")}</a>'
+        return ""
+
+    def new_organization(error=""):
+        return HTMLResponse(auth_page(tr("New organization"), f"""
+            <p>{tr('You will administer this organization and lead its first project.')}</p>
+            <form method="post" action="/">
+            <label>{tr('Organization name')}<input name="title" required maxlength="100" autofocus></label>
+            <p role="alert">{escape(error)}</p>
+            <button class="button primary" name="action" value="create_org">{tr('Create')}</button>
+            <a href="/">{tr('Cancel')}</a></form>"""), 422 if error else 200, headers=HEADERS)
+
     async def web(request: Request):
         nonlocal setup_open
         key = request.path_params.get("key")
@@ -105,8 +122,16 @@ def portal(directory, port, *, setup=None):
                     if form.get("action") == "logout":
                         sessions.pop(sid, None)
                         return redirect("/")
-                    if form.get("action") == "switch":
+                    if form.get("action") in ("create_org", "switch"):
                         selected = form.get("key")
+                        if form.get("action") == "create_org":
+                            if not session or not directory.server_admin(session["name"]):
+                                return denied()
+                            try:
+                                selected = directory.create_organization(form.get("title", ""), session["name"])
+                            except (CoordinationError, UniqueViolation):
+                                return new_organization(tr("Choose a unique organization name."))
+                            await app.state.managers.start(serve_org, directory.orgs[selected])
                         if not session or selected not in directory.memberships(session["name"]):
                             return Response(status_code=404)
                         target = form.get("project")
@@ -129,6 +154,8 @@ def portal(directory, port, *, setup=None):
                     return redirect("/", sid)
             if not session:
                 return setup_page() if can_setup else login_page()
+            if request.query_params.get("new") == "organization":
+                return new_organization() if directory.server_admin(session["name"]) else denied()
             choices = []
             for key, alias in directory.memberships(session["name"]).items():
                 organization = directory.orgs[key]
@@ -137,15 +164,13 @@ def portal(directory, port, *, setup=None):
                 choices.append(f'<button name="key" class="button secondary" value="{key}"{current}>'
                                f'<span>{escape(organization.title)}<small>{projects}</small></span></button>')
             buttons = "".join(choices)
-            return HTMLResponse(page(f"""
-                <main class="login"><aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
-                <p>{tr('Save changes before switching. Other tabs will lose access.')}</p></aside>
-                <section class="login-card"><h1>{tr('My organizations')}</h1>
+            return HTMLResponse(auth_page(tr("My organizations"), f"""
                 <p class="muted">{tr('Save changes before switching. Other tabs will lose access.')}</p>
                 <form method="post"><input type="hidden" name="action" value="switch">
                 {buttons or tr('No organizations available')}</form>
+                {organization_link(session['name'])}
                 <form method="post"><button class="button" name="action" value="logout">{tr('Sign out')}</button></form>
-                </section></main>""", tr('Organizations'), "login-page"), headers=HEADERS)
+                """), headers=HEADERS)
         if not session or session.get("active") != key:
             return denied()
         alias = directory.memberships(session["name"]).get(key)
@@ -183,14 +208,29 @@ def portal(directory, port, *, setup=None):
                     choices.append(f'<form action="/" method="post"><strong>{escape(company.title)}</strong>'
                                    f'<input type="hidden" name="action" value="switch">'
                                    f'<input type="hidden" name="key" value="{other}">{buttons}</form>')
-                picker = f'<details class="companies"><summary>{escape(org.title)} ⇄</summary>{"".join(choices)}<a href="/">{tr("Organizations")}</a></details>'
+                picker = f'<details class="companies"><summary>{escape(org.title)} ⇄</summary>{"".join(choices)}{organization_link(session["name"])}<a href="/">{tr("Organizations")}</a></details>'
                 html = html.replace(switch, picker, 1)
+            project = request.query_params.get("project")
+            if project in org.entries and "<!--project-settings-->" in html:
+                with org.entries[project].connection() as db:
+                    if "manage" in rights(db, alias):
+                        from koordinator.dashboard_views import icon
+                        current = ' aria-current="page"' if section == "settings" else ""
+                        link = (f'<a href="settings?project={project}"{current}>{icon("access")}'
+                                f'<span>{tr("Project settings")}</span></a>')
+                        html = html.replace("<!--project-settings-->", link, 1)
             return HTMLResponse(html, status_code=response.status_code, headers={
                 **HEADERS, "Content-Security-Policy": response.headers["Content-Security-Policy"]})
 
         if request.url.path.endswith("/connect"):
             from koordinator.connect import connect
             return decorate(await connect(request, directory, org, alias, HEADERS), "connect")
+        if request.url.path.endswith("/settings"):
+            from koordinator.office import project_settings
+            try:
+                return decorate(await project_settings(request, directory, org, alias, HEADERS), "settings")
+            except CoordinationError:
+                return denied()
         if request.url.path.endswith("/team"):
             if not request.scope["org_admin"]:
                 return denied()
@@ -222,13 +262,14 @@ def portal(directory, port, *, setup=None):
         return await join_page(request, directory, HEADERS)
 
     def denied():
-        return HTMLResponse(page(f'<main class="login-card"><h1>{tr('Session unavailable')}</h1>'
-                                 f'<a href="/">{tr('Choose organization')}</a></main>'), 404, headers=HEADERS)
+        link = f'<a class="button secondary" href="/">{tr("Choose organization")}</a>'
+        return HTMLResponse(auth_page(tr("Session unavailable"), link), 404, headers=HEADERS)
 
     app = Starlette(routes=[Route("/", web, methods=["GET", "POST"]),
                             Route("/join/{token}", join, methods=["GET", "POST"]),
                             Route("/w/{key}/", web, methods=["GET", "POST"]),
                             Route("/w/{key}/connect", web, methods=["GET", "POST"]),
+                            Route("/w/{key}/settings", web, methods=["GET", "POST"]),
                             Route("/w/{key}/team", web, methods=["GET", "POST"]),
                             Route("/assets/{asset}", dashboard_asset)], lifespan=lifespan)
 

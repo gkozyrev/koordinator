@@ -41,7 +41,7 @@ The agent works within the permissions you grant. People approve reviews. For re
 
 > Invite a teammate to Marketing as a worker. Give me a private link.
 
-An administrator can enable **Manage access → Delegate to my AI** once per project and agent. The AI discovers allowed actions through MCP. The command line uses the same permissions. People can also work in the browser. [Team access and examples](docs/INVITATIONS.md#delegate-to-an-ai-client)
+An administrator can enable **Organization settings → Delegate to my AI** once per project and agent. The AI discovers allowed actions through MCP. The command line uses the same permissions. People can also work in the browser. [Team access and examples](docs/INVITATIONS.md#delegate-to-an-ai-client)
 
 ## Self-host Koordinator
 

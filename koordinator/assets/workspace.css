@@ -233,9 +233,10 @@ body p{line-height:1.65}
 .ws .memory .tabs{gap:20px}
 .ws .memory .tabs a{padding:10px 0;color:var(--muted)}
 .ws .memory .tabs a[aria-current]{color:var(--paper);border-bottom:2px solid var(--relay)}
-.ws-companies .login{display:block;max-width:600px;margin:8vh auto;padding:24px;min-height:0}
-.ws-companies .login-brand{display:none}
-.ws-companies .login-card{width:100%;padding:28px;max-width:none}
+.login:has([name=key]){width:min(100%,540px)}
+.login-card form:has([name=key]){gap:10px}
+.login-card [name=key] span{min-width:0;overflow-wrap:anywhere}
+.login-page .language-picker{padding:7px 12px;min-height:36px;border:var(--edge);background:var(--surface);border-radius:8px}
 .ws-companies form [name=key]{justify-content:start;padding:15px 12px;color:var(--paper);background:var(--hover);gap:16px}
 .ws-companies form [name=key]:hover{background:#393a3f}
 .ws-companies [name=key]>.ws-icon{margin-left:auto}
@@ -412,4 +413,14 @@ body p{line-height:1.65}
   .ws .ai-settings{padding-top:22px}
   .ws .ai-settings .panel{padding:22px 26px;gap:10px;margin-top:16px}
   .ws .ai-settings .page-heading{margin-bottom:14px}
+}
+
+.ws main.project-config{max-width:760px;margin-inline:auto}
+.ws .project-config .office-card{margin-top:22px}
+.ws .project-config .office-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
+.ws .project-config .office-form label{flex:1 1 220px;min-width:0;margin:0;overflow-wrap:anywhere}
+.ws .project-config .office-form + .office-form{border-top:var(--edge);padding-top:16px}
+@media(max-width:480px){
+  .ws main:has(.access-area)>.ws-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+  .ws main:has(.access-area)>.ws-tabs .ws-tab{width:100%;justify-content:center}
 }

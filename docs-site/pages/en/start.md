@@ -22,7 +22,7 @@ Use `docker compose stop` to stop and `docker compose up -d --wait` to restart. 
 
 ## Invite a teammate to main
 
-Use **Manage access** to invite a teammate. In **Connect your AI**, create a key and copy the private configuration to your client. Verify project_overview for main.
+Use **Organization settings** to invite a teammate. In **Connect your AI**, create a key and copy the private configuration to your client. Verify project_overview for main.
 
 ## Optional developer setup with Python
 

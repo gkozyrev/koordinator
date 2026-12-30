@@ -1,4 +1,5 @@
 from html import escape
+from time import time
 
 from psycopg.errors import UniqueViolation
 from starlette.responses import HTMLResponse, RedirectResponse
@@ -194,8 +195,9 @@ async def manage(request, directory, org, actor, headers, session):
                 role = fields.get("role")
                 if role == "create":
                     try:
-                        directory.project(org.key, project)
-                    except (CoordinationError, ValueError):
+                        directory.project(org.key, project, creator=actor)
+                        return RedirectResponse(f"./?project={project}", 303, headers=headers)
+                    except (CoordinationError, ValueError, UniqueViolation):
                         error = tr('Check the project name')
                 elif (project not in org.entries or login not in people or actor == login
                       or role not in ("viewer", "worker", "lead", "off")):
@@ -205,11 +207,24 @@ async def manage(request, directory, org, actor, headers, session):
                     store.grant(actor, login, role if role != "off" else "viewer", enabled=role != "off")
         if not error:
             return RedirectResponse("team", 303, headers=headers)
+    create_form = f"""<form method="post" class="office-form"><input type="hidden" name="role" value="create">
+        <label>{tr('New project')}<input required name="project" pattern="[a-z][a-z0-9\\-]{{0,62}}"></label>
+        <button class="button primary">{tr('Create')}</button></form>"""
+    if request.query_params.get("new") == "project":
+        return HTMLResponse(page(f"""<main class="container project-config">
+            <h1>{tr('New project')} · {e(org.title)}</h1>
+            <section class="panel office-card">
+            <p>{tr('Use lowercase letters, numbers and hyphens. Start with a letter.')}</p>
+            <p role="alert">{e(error)}</p>{create_form}
+            <a href="./">{tr('Cancel')}</a></section></main>""", tr('New project')), 422 if error else 200, headers=headers)
     sections = []
     for project, store in sorted(org.entries.items()):
         with store.connection() as db:
-            roles = {row["login"]: row["role"] for row in db.execute("SELECT * FROM access WHERE enabled=1")}
-        forms = []
+            roles = {row["login"]: row["role"] for row in db.execute(
+                "SELECT login,role FROM access WHERE enabled=1 AND (expires IS NULL OR expires>?)", (time(),))}
+        own_role = {"viewer": tr("Viewer"), "worker": tr("Assignee"), "lead": tr("Lead"),
+                    "legacy": tr("Legacy permissions")}.get(roles.get(actor), tr("No access"))
+        forms = [f'<p class="muted">{e(actor)} · {own_role}</p>']
         for login in people:
             if login == actor:
                 continue
@@ -223,11 +238,51 @@ async def manage(request, directory, org, actor, headers, session):
               <label>{e(login)}<select name="role">{options}</select></label>
               <button class="button secondary">{tr('Save')}</button></form>""")
         sections.append(f'<section class="panel office-card"><h2>{e(project)}</h2>{"".join(forms)}</section>')
-    return HTMLResponse(page(f"""<main class="container"><a href="/">{tr('Organizations')}</a> · <a href="./">{tr('Back to tasks')}</a>
-        <h1>{e(org.title)} · {tr('Access')}</h1><p role="alert">{e(error)}</p>
+    return HTMLResponse(page(f"""<main class="container"><a href="/">{tr('Organizations')}</a> <a href="./">{tr('Back to tasks')}</a>
+        <h1>{e(org.title)} · {tr('Organization settings')}</h1><p role="alert">{e(error)}</p>
         <section class="access-area">{invite_views.panel(directory, org, session)}</section>
         <section class="access-area">{invite_views.delegation_panel(org, actor)}</section>
-        <form method="post" class="office-form"><input type="hidden" name="role" value="create">
-        <label>{tr('New project')}<input required name="project" pattern="[a-z][a-z0-9\\-]{{0,62}}"></label>
-        <button class="button primary">{tr('Create')}</button></form><div class="office-grid">{"".join(sections)}</div>
+        {create_form}<div class="office-grid">{"".join(sections)}</div>
         </main>""", tr('Access permissions')), 422 if error else 200, headers=headers)
+
+
+async def project_settings(request, directory, org, actor, headers):
+    from koordinator.workspace import require, rights
+
+    project = request.query_params.get("project")
+    require(project in org.entries)
+    store = org.entries[project]
+    change = request.method == "POST"
+    if change:
+        async with request.form(max_fields=2, max_files=0) as fields:
+            target, role = fields.get("login"), fields.get("role")
+    people = set(directory.people(org.key))
+    roles = {"viewer": tr("Viewer"), "worker": tr("Assignee"), "lead": tr("Lead")}
+    with store.connection(write=change) as db:
+        require("manage" in rights(db, actor))
+        members = {row["login"]: row for row in db.execute(
+            "SELECT login,role,expires FROM access WHERE enabled=1 AND role!='agent' "
+            "AND (expires IS NULL OR expires>?) ORDER BY login", (time(),))
+            if row["login"] in people}
+        if change:
+            require(target in members and target != actor and role in roles)
+            store.set_access(db, actor, target, role, expires=members[target]["expires"])
+            return RedirectResponse(f"settings?project={project}", 303, headers=headers)
+    forms = []
+    for login, row in members.items():
+        if login == actor:
+            forms.append(f'<p>{e(login)} · {tr("Lead")}</p>')
+            continue
+        options = "".join(f'<option value="{value}" {"selected" if value == row["role"] else ""}>{name}</option>'
+                          for value, name in roles.items())
+        if row["role"] == "legacy":
+            options += f'<option disabled selected>{tr("Legacy permissions")}</option>'
+        forms.append(f"""<form method="post" class="office-form">
+            <input type="hidden" name="login" value="{e(login)}">
+            <label>{e(login)}<select name="role">{options}</select></label>
+            <button class="button secondary">{tr("Save")}</button></form>""")
+    return HTMLResponse(page(f"""<main class="container project-config">
+        <h1>{tr('Project settings')} · {e(project)}</h1>
+        <p class="muted">{tr("Role changes apply only to this project.")}</p>
+        <section class="panel office-card"><h2>{tr('Team')}</h2>{"".join(forms)}</section>
+        </main>""", tr("Project settings")), headers=headers)

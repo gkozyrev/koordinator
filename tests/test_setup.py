@@ -19,7 +19,10 @@ class SetupTests(PostgresCase):
             app = portal(directory, 8877, setup="test-link")
             with TestClient(app, base_url=origin, headers={"Origin": origin}) as client:
                 self.assertNotIn("Create your workspace", client.get("/").text)
-                self.assertIn("Create your workspace", client.get(link).text)
+                setup = client.get(link)
+                self.assertIn("Create your workspace", setup.text)
+                self.assertEqual(setup.headers["Referrer-Policy"], "strict-origin")
+                self.assertIn('class="login-logo"', setup.text)
                 self.assertEqual(client.post("/?setup=wrong", data=form).status_code, 409)
                 self.assertEqual(client.post(link, data=form, headers={"Origin": "https://example.org"}).status_code, 403)
                 self.assertEqual(client.post(link, data=dict(form, password="short")).status_code, 422)
@@ -31,6 +34,7 @@ class SetupTests(PostgresCase):
 
             reopened = Directory(Path(root))
             key, = reopened.orgs
+            self.assertTrue(reopened.server_admin("owner"))
             self.assertTrue(reopened.admin(key, "owner"))
             self.assertEqual(list(reopened.orgs[key].visible("owner")), ["main"])
             app = portal(reopened, 8877, setup="test-link")

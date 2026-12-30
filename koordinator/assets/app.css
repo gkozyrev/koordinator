@@ -244,13 +244,22 @@ th { color:var(--muted); font-size:.8rem; font-weight:400; white-space:nowrap; p
 #question-materials { scroll-margin-top: 1rem; }
 
 /* Sign-in and organisation switcher */
-.login-page { display:grid; min-height:100dvh; place-items:center; padding:5rem var(--gutter) }
-.login-page > select { position:absolute; top:1rem; right:var(--gutter) }
-.login { display:grid; grid-template-columns:1fr 1fr; gap:9%; width:min(100%,58rem); align-items:center }
-.login-brand { padding:2rem 0 }
-.login-brand strong { display:block; font-size:0; width:215px; height:46px; background:url("/assets/logo-light.svg") center/contain no-repeat }
-.login-brand p { margin-top:3rem; font-size:1.55rem; line-height:1.2; letter-spacing:-.03em; overflow-wrap:anywhere; color:var(--muted) }
-.login-card { border-top:3px solid var(--relay); padding-top:1.6rem; min-width:0 }
+.login-page { display:grid; grid-template-columns:minmax(0,1fr); min-height:100dvh; place-items:center; padding:76px 16px 48px }
+.login-page > select { position:absolute; top:16px; right:var(--gutter) }
+.login { width:min(100%,420px) }
+.login-logo { display:block; margin:0 auto 28px }
+.login .login-card { padding:clamp(20px,5vw,36px); overflow-wrap:anywhere }
+.login .login-card h1 { margin:0; font-size:clamp(23px,5vw,28px); letter-spacing:-.6px }
+.login .login-card p { margin:12px 0 0; color:var(--muted); font-size:14px }
+.login .login-card p:empty { display:none }
+.login .login-card [role=alert] { color:var(--link); margin:16px 0 0; padding:10px 12px; background:#ff713d10; border:1px solid #ff713d45; border-radius:8px }
+.login .login-card form { display:grid; gap:18px; margin-top:24px; grid-template-columns:minmax(0,1fr) }
+.login .login-card form :is(button,label) { margin:0 }
+.login .login-card label { display:grid; gap:7px; font-size:14px }
+.login .login-card label input { margin:0; min-height:44px }
+.login .login-card .button { width:100%; min-height:44px; margin-top:20px; white-space:normal; text-align:center }
+.login .login-card form .primary { margin-top:4px }
+.login .login-card .auth-link { text-align:center; border-top:1px solid var(--line); padding-top:18px; margin-top:22px }
 .login-card h1 { font-size:1.8rem; margin-bottom:2rem }
 .login-card button { margin-top:1rem; width:100%; overflow-wrap:anywhere }
 .account-back { margin-top:1rem }
@@ -291,10 +300,8 @@ th { color:var(--muted); font-size:.8rem; font-weight:400; white-space:nowrap; p
   .comparison > div + div { position:relative }
   .comparison > div + div::before { content:"↕"; position:absolute; top:-2.5rem; color:var(--relay); font-size:1.6rem }
   .pair-action { grid-template-columns:100%; gap:.6rem }
-  .login { display:block }
-  .login-brand { padding-top:0 }
-  .login-brand p { margin-top:1.4rem; font-size:1.12rem }
-  .login-brand strong { width:168px }
+  .login-logo { width:150px; margin-bottom:22px }
+  .login .login-card label input,.ws-modal .login-card label input { font-size:16px }
   dialog { padding:1rem }
 }
 

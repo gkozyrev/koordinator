@@ -166,7 +166,21 @@ class Teams(PostgresCase):
             c.post("/", data=dict(username="human", password=password))
             c.post("/", data=dict(action="switch", key=self.a))
             self.assertEqual(c.post(url+"team", data=dict(project="new", role="create")).status_code, 200)
-            self.assertEqual(c.get(url+"?project=new").status_code, 404)
+            self.assertIn("Project settings", c.get(url+"?project=new").text)
+            self.assertEqual(c.get(url+"settings?project=new").status_code, 200)
+            self.assertEqual(c.post("/", data=dict(action="create_org", title="Blocked")).status_code, 404)
+            self.assertNotIn("New organization", c.get("/").text)
+            d.set_server_admin("human", True)
+            self.assertIn("New organization", c.get("/").text)
+            created = c.post("/", data=dict(action="create_org", title="Third"))
+            self.assertEqual(created.status_code, 200)
+            key = created.url.path.split("/")[2]
+            self.assertTrue(d.admin(key, "human"))
+            self.assertEqual(d.orgs[key].visible("human"), ["main"])
+            self.assertEqual(c.post("/", data=dict(action="create_org", title="Third")).status_code, 422)
+            d.set_server_admin("human", False)
+            self.assertEqual(c.get("/?new=organization").status_code, 404)
+            c.post("/", data=dict(action="switch", key=self.a))
             self.assertEqual(c.post(url+"team", data=dict(project="new", login="manager", role="lead")).status_code, 422)
             c.post(url+"team", data=dict(project="new", login="reader", role="worker"))
             self.assertIn("reader", d.orgs[self.a].members("new"))
@@ -179,9 +193,38 @@ class Teams(PostgresCase):
             c.post("/", data=dict(action="switch", key=self.a))
             self.assertEqual(c.get(url+"team").status_code, 404)
             self.assertNotIn("Beta", c.get("/").text)
+            self.assertNotIn("data-create-project", c.get(url).text)
+            self.assertEqual(c.post(url+"team", data=dict(project="blocked", role="create")).status_code, 404)
+            self.assertEqual(c.post(url+"settings?project=new", data=dict(login="reader", role="lead")).status_code, 404)
+            self.assertNotIn("blocked", d.orgs[self.a].entries)
             self.assertEqual(c.post(office, data=dict(action="office", operation="publish",
                              subject="1", version="0", ref="0")).status_code, 422)
             self.assertEqual(c.post(url, data=dict(action="logout"), headers={"Origin": "http://other"}).status_code, 403)
+
+    def test_project_lead_can_only_edit_existing_project_members(self):
+        d = self.directory
+        password = "temporary-test-password"
+        for user, role in (("captain", "lead"), ("artist", "viewer"), ("outside", "worker")):
+            d.accounts.save(user, password)
+            d.grant(self.b if user == "outside" else self.a, "pilot", user, role, username=user)
+        expires = time.time() + 3600
+        self.db.grant("@operator", "artist", "viewer", expires=expires)
+        origin = "http://127.0.0.1:8877"
+        url = f"/w/{self.a}/settings?project=pilot"
+        with TestClient(portal(d, 8877), base_url=origin, headers={"Origin": origin}) as c:
+            c.post("/", data=dict(username="captain", password=password))
+            page = c.post("/", data=dict(action="switch", key=self.a))
+            self.assertIn("Project settings", page.text)
+            self.assertNotIn("Organization settings", page.text)
+            self.assertEqual(c.post(f"/w/{self.a}/team", data=dict(role="create", project="other")).status_code, 404)
+            for login in ("outside", "captain"):
+                self.assertEqual(c.post(url, data=dict(login=login, role="worker")).status_code, 404)
+            self.assertEqual(c.post(url, data=dict(login="artist", role="worker")).status_code, 200)
+            with self.db.connection() as db:
+                row = db.execute("SELECT role,expires FROM access WHERE login='artist'").fetchone()
+                self.assertEqual(tuple(row), ("worker", expires))
+            self.db.grant("@operator", "captain", "worker")
+            self.assertEqual(c.post(url, data=dict(login="artist", role="lead")).status_code, 404)
 
     def test_expiry_and_revision(self):
         from unittest.mock import patch

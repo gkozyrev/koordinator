@@ -6,7 +6,15 @@ document.querySelector('[data-language]')?.addEventListener('change', event => {
 });
 
 const main = document.querySelector('[data-live]');
-document.querySelector('#project')?.addEventListener('change', event => event.target.form.submit());
+document.querySelector('#project')?.addEventListener('change', event => {
+  const picker = event.target;
+  if (picker.selectedOptions[0]?.hasAttribute('data-create-project')) {
+    picker.form.reset();
+    location.assign('team?new=project&project=' + encodeURIComponent(picker.value));
+    return;
+  }
+  picker.form.submit();
+});
 document.addEventListener('input', event => {
   const form = event.target.closest('form[data-edit]');
   if (form) form.dataset.dirty = '';

@@ -69,7 +69,7 @@ def register(server, org, origin, actor, read_only):
                                 "cli": f"python local.py team {project} --org {org.key}",
                                 "web": f"{origin}/w/{org.key}/team"},
                     delivery="With no email or SMTP, share the returned link privately. Recipients need a tunnel.",
-                    delegation="Only your sponsoring organization administrator can delegate access in Manage access.")
+                    delegation="Only your sponsoring organization administrator can delegate access in Organization settings.")
 
     def issue(project, role=None, email=None):
         token, number = invitations.create(org, actor(), project if role else None, role, email,

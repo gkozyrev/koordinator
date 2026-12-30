@@ -2,7 +2,7 @@
 
 Available in v0.2.0 after the catalog migration. The v0.1.0 image still uses the [operator helper](../install/README.md). Back up the database before upgrading. No mail service is required.
 
-Open **Manage access** as an organization administrator. Choose one option.
+Open **Organization settings** as an organization administrator. Choose one option.
 
 - **Invite a teammate** — select a project and role. Create a private one-use link. When email is enabled, enter an address to send it, or leave it blank to copy the link. If sending fails, copy the same link. Opening a link does not consume it. The first successful registration does. Email delivers the link but does not verify the recipient’s identity, so treat it like a credential.
 - **Join link** — share the same link with several teammates. In **Join requests**, verify each username with the person, then choose a project and role and approve or decline. No project access is granted while a request is pending.
@@ -35,7 +35,7 @@ The relay must support STARTTLS with a trusted certificate. Port 587 is the defa
 
 ## Delegate to an AI client
 
-An organization administrator who sponsors an active project agent opens **Manage access → Delegate to my AI**. Enable the actions the agent needs and choose the highest role it may grant. Save once. Clear all options to withdraw this delegation. No permissions are enabled by default. Existing issued links can be revoked separately.
+An organization administrator who sponsors an active project agent opens **Organization settings → Delegate to my AI**. Enable the actions the agent needs and choose the highest role it may grant. Save once. Clear all options to withdraw this delegation. No permissions are enabled by default. Existing issued links can be revoked separately.
 
 | What the user asks | What the agent does |
 | --- | --- |

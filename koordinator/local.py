@@ -37,6 +37,9 @@ def main():
     files.add_argument("--target")
     commands.add_parser("migrate")
     commands.add_parser("import-sqlite").add_argument("source", type=Path, help="Offline workspace with identity.sqlite3, directory.sqlite3 and organization folders")
+    server_admin = commands.add_parser("server-admin")
+    server_admin.add_argument("username")
+    server_admin.add_argument("--disable", action="store_true")
     admin = commands.add_parser("admin")
     admin.add_argument("org")
     admin.add_argument("login")
@@ -102,6 +105,8 @@ def run(args):
                     out.write(token)
         case "revoke":
             directory.revoke(args.org, args.project, args.login)
+        case "server-admin":
+            directory.set_server_admin(args.username, not args.disable)
         case "admin":
             directory.administrator(args.org, args.login, not args.disable)
         case "list":

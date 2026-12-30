@@ -1,6 +1,14 @@
 """Russian UI strings keyed by English source text."""
 
 MESSAGES = {
+    "Organization settings": "Настройки организации",
+    "Project settings": "Настройки проекта",
+    "New organization": "Новая организация",
+    "Organization name": "Название организации",
+    "You will administer this organization and lead its first project.": "Вы станете администратором организации и руководителем первого проекта.",
+    "Choose a unique organization name.": "Введите уникальное название организации.",
+    "Use lowercase letters, numbers and hyphens. Start with a letter.": "Используйте строчные латинские буквы, цифры и дефисы. Начните с буквы.",
+    "Role changes apply only to this project.": "Изменения ролей действуют только в этом проекте.",
     "Usage": "Расходы",
     "Models": "Модели",
     "Quote": "Цитата",

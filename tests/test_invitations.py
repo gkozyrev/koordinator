@@ -44,7 +44,13 @@ class Invitations(PostgresCase):
         url = self.invite(project="main", role="worker")
         self.assertNotIn(url, self.client.get(self.team).text)
         self.client.cookies.clear()
-        self.assertEqual(self.client.get(url).status_code, 200)
+        page = self.client.get(url)
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual(page.headers["Referrer-Policy"], "strict-origin")
+        self.assertIn('class="login-logo"', page.text)
+        for origin in ("null", "https://other.example"):
+            self.assertEqual(self.client.post(url, headers={"Origin": origin},
+                                              data=dict(username="sam", password=self.password)).status_code, 403)
         self.assertEqual(self.client.post(url, data=dict(username="sam", password="short")).status_code, 422)
         self.assertEqual(self.join(url, "sam").status_code, 200)
         self.assertIn("sam", self.org.members("main"))
@@ -53,6 +59,8 @@ class Invitations(PostgresCase):
         self.login("sam")
         self.assertEqual(self.client.get(self.team).status_code, 404)
         self.assertEqual(self.client.post(self.team, data=dict(invite_action="shared")).status_code, 404)
+        self.assertEqual(self.client.post(self.team, data=dict(role="create", project="private")).status_code, 404)
+        self.assertNotIn("private", self.org.entries)
         self.assertEqual(self.client.get(f"/w/{self.key}/").status_code, 200)
 
     def test_shared(self):

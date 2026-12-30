@@ -6,7 +6,7 @@ from psycopg.errors import UniqueViolation
 from starlette.responses import HTMLResponse, RedirectResponse
 
 from koordinator import invitations as invites
-from koordinator.dashboard_views import page
+from koordinator.dashboard_views import auth_page
 from koordinator.i18n import tr
 
 
@@ -93,12 +93,12 @@ def panel(directory, org, session):
 
 async def join(request, directory, headers):
     token = request.path_params["token"]
-    headers = {**headers, "Referrer-Policy": "no-referrer"}
+    # Keep the invitation path out of Referer without turning the form's Origin into null.
+    headers = {**headers, "Referrer-Policy": "strict-origin"}
 
     def render(title, content="", status=200):
-        return HTMLResponse(page(f"""<main class="login"><aside class="login-brand"><strong>Koordinator</strong></aside>
-            <section class="login-card"><h1>{e(title)}</h1>{content}
-            <p><a href="/">{tr('Log in')}</a></p></section></main>""", title, "login-page"), status, headers=headers)
+        link = f'<p class="auth-link"><a href="/">{tr("Log in")}</a></p>'
+        return HTMLResponse(auth_page(title, content + link), status, headers=headers)
 
     with directory.path.connection() as db:
         try:
@@ -125,7 +125,7 @@ async def join(request, directory, headers):
     return render(org.title, f"""<p>{description}</p>
         <p>{tr('Choose a username and password, or use your existing account on this server.')}</p>
         <p role="alert">{e(error)}</p><form method="post">
-        <label>{tr('Username')}<input name="username" autocomplete="username" required maxlength="63"></label>
+        <label>{tr('Username')}<input name="username" autocomplete="username" autocapitalize="none" required maxlength="63"></label>
         <label>{tr('Password')}<input name="password" type="password" autocomplete="new-password" required
         minlength="12" maxlength="256" placeholder="{tr('At least 12 characters')}"></label>
         <button class="button primary">{action}</button></form>""", 422 if error else 200)

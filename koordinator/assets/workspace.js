@@ -174,10 +174,12 @@ const labels={
   memory:tr('Keep material private or share it with selected teammates.','Храните материалы для себя или делитесь ими с коллегами.'),
   archive:tr('Revisit completed work.','Завершённые задачи проекта.'),
   connect:tr('Give your AI access to this project and manage its connections.','Подключите ИИ к проекту и управляйте доступом.'),
-  team:tr('Invite people, review requests and control permissions.','Приглашайте коллег, проверяйте заявки и настраивайте права.'),
+  team:query.get('new')==='project'
+    ?tr('You will be the project lead.','Вы станете руководителем проекта.')
+    :tr('Invite people, review requests and control permissions.','Приглашайте коллег, проверяйте заявки и настраивайте права.'),
   profile:tr('Manage your account across companies.','Управляйте аккаунтом во всех компаниях.')
 };
-const navIcons={inbox:'Inbox',tasks:'CircleCheckBig',decisions:'Scale',runs:'ClipboardCheck',drive:'HardDrive',overlaps:'Layers',questions:'MessagesSquare',archive:'Archive',documents:'BookOpen',findings:'Flag',summary:'Users',events:'History',memory:'Network',connect:'Plug',team:'Zap',ai:'SlidersHorizontal'};
+const navIcons={inbox:'Inbox',tasks:'CircleCheckBig',decisions:'Scale',runs:'ClipboardCheck',drive:'HardDrive',overlaps:'Layers',questions:'MessagesSquare',archive:'Archive',documents:'BookOpen',findings:'Flag',summary:'Users',events:'History',memory:'Network',connect:'Plug',settings:'SlidersHorizontal',team:'Building2',ai:'SlidersHorizontal'};
 function header(){
   const bar=one('.ws-top',shell), company=one('.companies',bar);
   const menuButton=one('.ws-menu',bar);
@@ -499,7 +501,7 @@ function access(){
   const [invites,agents]=all('.access-area');
   if(!invites)return;
   const title=one('.ws-intro');
-  one('h1',title).textContent=tr('Manage access','Управление доступом');
+  one('h1',title).textContent=tr('Organization settings','Настройки организации');
   const forms=one('.invitations',invites);
   const members=one('main>.office-grid');
   const create=one('main>form.office-form');

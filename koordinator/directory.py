@@ -74,14 +74,36 @@ class Directory:
             raise ValueError("Passwords must contain 12 to 256 characters.")
         salt = secrets.token_bytes(16)
         digest = password_digest(password, salt)
+        return self._owned_organization(title, login, (salt, digest))
+
+    def server_admin(self, username):
+        with self.path.connection() as db:
+            return bool(db.execute("SELECT 1 FROM server_administrator WHERE username=?", (username,)).fetchone())
+
+    def set_server_admin(self, username, enabled):
+        with self.path.connection(write=True) as db:
+            require(db.execute("SELECT 1 FROM password WHERE username=?", (username,)).fetchone())
+            if enabled:
+                db.execute("INSERT INTO server_administrator VALUES (?) ON CONFLICT DO NOTHING", (username,))
+            else:
+                db.execute("DELETE FROM server_administrator WHERE username=?", (username,))
+
+    def create_organization(self, title, username):
+        require(1 <= len(title.strip()) <= 100 and "\0" not in title)
+        return self._owned_organization(title.strip(), username)
+
+    def _owned_organization(self, title, login, credentials=None):
         key = secrets.token_hex(16)
         project = "main"
         scope = self.path.project(key, project)
         with self.path.connection(write=True) as db:
-            # The catalog write lock serializes submissions from competing tabs.
-            if not self._empty(db):
-                return None
-            db.execute("INSERT INTO password (username,salt,digest) VALUES (?,?,?)", (login, salt, digest))
+            if credentials is not None:
+                if not self._empty(db):
+                    return None
+                db.execute("INSERT INTO password (username,salt,digest) VALUES (?,?,?)", (login, *credentials))
+                db.execute("INSERT INTO server_administrator VALUES (?)", (login,))
+            else:
+                require(db.execute("SELECT 1 FROM server_administrator WHERE username=?", (login,)).fetchone())
             db.execute("INSERT INTO org VALUES (?,?)", (key, title))
             db.execute("INSERT INTO member VALUES (?,?,?)", (key, login, login))
             db.execute("INSERT INTO administrator VALUES (?,?)", (key, login))
@@ -102,18 +124,22 @@ class Directory:
         self.orgs[key] = Organization(self.path, key, title)
         return key
 
-    def project(self, key, name):
+    def project(self, key, name, *, creator=None):
         require(isinstance(name, str) and re.fullmatch(SLUG, name) and name not in self.orgs[key].entries,
                 "Invalid or duplicate project")
-        return self._create_project(key, name)[0]
+        return self._create_project(key, name, creator=creator)[0]
 
-    def _create_project(self, key, name, source=None):
+    def _create_project(self, key, name, source=None, *, creator=None):
         scope = self.path.project(key, name)
         before = None
         with self.path.connection(write=True) as db:
+            if creator is not None:
+                require(db.execute("SELECT 1 FROM administrator WHERE org=? AND login=?", (key, creator)).fetchone())
             db.execute("INSERT INTO project VALUES (?,?)", (key, name))
             scope.migrate(db, "project", fresh=True)
             db.execute("INSERT INTO binding VALUES(?,?)", (key, name))
+            if creator is not None:
+                Workspace.set_access(db, "@operator", creator, "lead")
             if source is not None:
                 from koordinator.sqlite_import import legacy_project
                 before = legacy_project(source, db)

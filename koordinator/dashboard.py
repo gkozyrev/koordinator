@@ -9,7 +9,7 @@ from starlette.responses import FileResponse, HTMLResponse, RedirectResponse, Re
 
 from koordinator.i18n import tr
 from koordinator.browser_actions import submit
-from koordinator.dashboard_views import VIEWS, app_page, is_markdown, page
+from koordinator.dashboard_views import VIEWS, app_page, auth_page, is_markdown, page
 from koordinator.store import MAX_ATTACHMENT_BYTES, CoordinationError
 
 
@@ -37,58 +37,48 @@ async def dashboard_asset(request: Request):
 
 def setup_page(title="", username="", error=""):
     alert = f'<p class="flash failure" role="alert">{escape(tr(error))}</p>' if error else ""
-    body = f"""
-<main class="login">
-<aside class="login-brand"><strong>Koordinator</strong>
-<p>{tr('Your first project and admin account will be ready when you sign in.')}</p></aside>
-<section class="login-card">
-<h1>{tr('Create your workspace')}</h1>{alert}
+    body = f"""<p>{tr('Your first project and admin account will be ready when you sign in.')}</p>{alert}
 <form method="post">
 <input type="hidden" name="action" value="setup">
 <label>{tr('Workspace name')}<input name="title" value="{escape(title)}" autocomplete="organization" required maxlength="100"></label>
 <label>{tr('Username')}<input name="username" value="{escape(username)}" autocomplete="username" autocapitalize="none" required maxlength="63"></label>
 <label>{tr('Password')}<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="256" placeholder="{tr('At least 12 characters')}"></label>
 <button class="button primary">{tr('Create workspace')}</button>
-</form></section></main>"""
-    return HTMLResponse(page(body, tr('Create your workspace'), "login-page"),
-                        status_code=422 if error else 200, headers=HEADERS)
+</form>"""
+    return HTMLResponse(auth_page(tr('Create your workspace'), body),
+                        status_code=422 if error else 200, headers={**HEADERS, "Referrer-Policy": "strict-origin"})
 
 
 def login_page(invalid=False):
     error = f'<p class="flash failure" role="alert">{tr('Check your username and password.')}</p>' if invalid else ""
-    body = f"""
-<main class="login">
-<aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
-<p>{tr('Shared tasks.')}<br>{tr('Shared decisions.')}</p></aside>
-<section class="login-card">
-<h1>{tr('Sign in')}</h1>{error}
+    body = f"""{error}
 <form method="post">
-<label>{tr('Username')}<input name="username" autocomplete="username" required maxlength="63"></label>
+<label>{tr('Username')}<input name="username" autocomplete="username" autocapitalize="none" required maxlength="63"></label>
 <label>{tr('Password')}<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
 <button class="button primary">{tr('Log in')}</button>
-</form></section></main>"""
-    return HTMLResponse(page(body, tr('Sign in'), "login-page"), status_code=403 if invalid else 200, headers=HEADERS)
+</form>"""
+    return HTMLResponse(auth_page(tr('Sign in'), body), status_code=403 if invalid else 200, headers=HEADERS)
 
 
 def password_page(user, project, error=""):
     back = "/?" + urlencode({"project": project})
     banner = f'<p class="flash failure" role="alert">{escape(error)}</p>' if error else ""
-    body = f"""
-<main class="login">
-<aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
-<p>{escape(user)}</p></aside>
-<section class="login-card">
-<h1>{tr('Change password')}</h1>{banner}
+    fields = f"""{banner}
 <form method="post">
 <input type="hidden" name="action" value="password">
 <label>{tr('Current password')}<input name="current" type="password" autocomplete="current-password" required maxlength="256"></label>
 <label>{tr('New password')}<input name="replacement" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
 <label>{tr('Repeat new password')}<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
 <button class="button primary">{tr('Save')}</button>
-</form><p class="account-back"><a href="{escape(back)}">{tr('Back to tasks')}</a></p></section></main>"""
+</form><p class="account-back"><a href="{escape(back)}">{tr('Back to tasks')}</a></p>"""
+    title = tr('Change password')
     if project:
-        body = f'<main class="container profile-page"><h1>{tr("My profile")}</h1><p>{escape(user)} · {escape(project)}</p><section class="login-card">' + body.split('<section class="login-card">', 1)[1]
-    return HTMLResponse(page(body, tr('Change your password'), "" if project else "login-page"), status_code=422 if error else 200, headers=HEADERS)
+        body = page(f"""<main class="container profile-page"><h1>{tr('My profile')}</h1>
+            <p>{escape(user)} · {escape(project)}</p>
+            <section class="login-card"><h1>{title}</h1>{fields}</section></main>""", title)
+    else:
+        body = auth_page(title, f'<p>{escape(user)}</p>{fields}')
+    return HTMLResponse(body, status_code=422 if error else 200, headers=HEADERS)
 
 
 async def dashboard(request: Request, projects, passwords, public_origins, public_users, decision_owners, *, identity=None):

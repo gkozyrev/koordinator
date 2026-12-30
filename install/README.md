@@ -1,12 +1,12 @@
 # Deploy a private team workspace
 
-[Русский](TEAM_RU.md) · [Release v1.2.1](https://github.com/gkozyrev/koordinator/releases/tag/v1.2.1) · [Security](../SECURITY.md)
+[Русский](TEAM_RU.md) · [Release v1.2.2](https://github.com/gkozyrev/koordinator/releases/tag/v1.2.2) · [Security](../SECURITY.md)
 
 This is the self-hosted edition. Use one trusted Linux server (AMD64 or ARM64) with Docker Compose 2.23.1+, curl, sha256sum and port 8877 available on loopback. The server needs access to GitHub, GHCR and Docker Hub. Use a [public HTTPS origin](../START.md#first-sign-in) for the team. No public registration, external database or AI provider key is needed.
 
 ## 1. Operator — install once
 
-Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.2.1 release file only.
+Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.2.2 release file only.
 
 Download [koordinator.sh](https://raw.githubusercontent.com/gkozyrev/koordinator/main/install/koordinator.sh) or copy it from this folder. Review it and run:
 
@@ -24,7 +24,7 @@ In a private terminal on the server, from the installation directory, run `docke
 
 ## 3. Operator — issue individual access
 
-Version 1.2.1 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Manage access**. Use the helper below for v0.1.0 or a separate AI credential.
+Version 1.2.2 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Organization settings**. Use the helper below for v0.1.0 or a separate AI credential.
 
 In the same server directory, replace sam with a new teammate login or the owner's existing login. Use a separate invitation for each person.
 
@@ -53,7 +53,7 @@ To renew, issue a new invitation. It does not invalidate older tokens. Revoke ea
 docker compose exec coordinator python local.py revoke ORG_KEY main AI_LOGIN
 ```
 
-Check that the old client loses access. For offboarding also disable the human in Manage access for each project. A revoked sponsor's agent grants may become active again if the sponsor is reinstated before expiry, so revoke them individually.
+Check that the old client loses access. For offboarding also disable the human in Organization settings for each project. A revoked sponsor's agent grants may become active again if the sponsor is reinstated before expiry, so revoke them individually.
 
 Assign a backup owner and schedule backups before introducing company data. During a write pause, run from the installation directory with a new private destination:
 

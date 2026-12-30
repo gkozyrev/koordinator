@@ -47,6 +47,14 @@ def workspace_shell(navigation, content):
     return f'<div class="shell ws">{navigation}{content}</div>'
 
 
+def auth_page(title, content):
+    """Render a public form or status with the same brand and language controls."""
+    return page(f"""<main class="login">
+        <img class="login-logo" src="/assets/logo-light.svg" alt="Koordinator" width="172">
+        <section class="login-card"><h1>{escape(title)}</h1>{content}</section>
+        </main>""", title, "login-page")
+
+
 def page(body, title="Koordinator", body_class="", *, navigation=""):
     if navigation:
         body = workspace_shell(navigation, body)
@@ -560,8 +568,10 @@ def menu(project, projects, user, selected, organization):
         extras += f'<small>{tr("Settings")}</small>'
         extras += f'<a href="connect?project={project}">{icon("access")}<span>{tr("Connect your AI")}</span></a>'
         extras += entry("ai", tr("AI providers"), view="ai")
+        extras += "<!--project-settings-->"
         if admin:
-            extras += f'<a href="team?project={project}">{icon("access")}<span>{tr("Manage access")}</span></a>'
+            options += f'<option value="" data-create-project>+ {tr("New project")}</option>'
+            extras += f'<a href="team?project={project}">{icon("access")}<span>{tr("Organization settings")}</span></a>'
     if selected in ("team", "connect"):
         extras = extras.replace(f'<a href="{selected}', f'<a aria-current="page" href="{selected}')
     return f"""<aside class="rail" data-user="{escape(user)}" data-view="{escape(selected)}">
