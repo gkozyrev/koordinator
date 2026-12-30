@@ -43,7 +43,9 @@ def page(body, title="Koordinator", body_class=""):
 <title>{escape(title)} · Koordinator</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/workspace.css">
 <script src="/assets/app.js" defer></script>
+<script src="/assets/workspace.js" defer></script>
 </head>
 <body class="{body_class}">{language_picker() if body_class == 'login-page' else ''}{body}</body>
 </html>"""
@@ -186,7 +188,7 @@ def question_card(project, question, user, *, may_close=False, direct=False, can
         elif question["reply"]:
             state = f'<b class="pending">{tr('Answered')}</b>'
     tasks = f'<div class="question-tasks">{task_links}</div>' if task_links else ""
-    return f"""<article class="question">
+    return f"""<article class="question" data-question="{question["id"]}">
 <div class="question-meta"><code>{escape(question["area"])}</code>{time_label(question["updated_at"])}</div>
 <div class="people">{state}{person(question["sender"])} <span>→</span> {person(question["recipient"])}</div>
 {tasks}
@@ -292,7 +294,7 @@ def direct_question_form(user, members):
 <summary>{tr('Ask a teammate')}</summary>
 <form data-edit method="post">
 {hidden("action", "ask")}
-<label>{tr('To')}<select name="recipient">{options}</select></label>
+<label>{tr('To')}<select name="recipient" required><option value="">{tr('Search teammates')}</option>{options}</select></label>
 <label>{tr('Area')}<input name="area" required maxlength="96" placeholder="summer"></label>
 <label>{tr('Question')}<textarea name="message" rows="3" maxlength="600" required></textarea></label>
 <div class="form-actions"><button class="button primary">{tr('Send')}</button></div>
@@ -338,7 +340,7 @@ def task_detail(project, task, user, tasks, questions, editing, *, may_close=Fal
 <summary>{tr('Ask a question')}</summary>
 <form data-edit method="post">
 {hidden("action", "ask")}{hidden("source", task["id"])}
-<label>{tr('Related task')}<select name="target">{options}</select></label>
+<label>{tr('Related task')}<select name="target" data-search="{tr('Search tasks')}">{options}</select></label>
 <label>{tr('Area')}<input name="area" required maxlength="96" placeholder="summer"></label>
 <label>{tr('Question')}<textarea name="message" rows="3" maxlength="600" required></textarea></label>
 <div class="form-actions"><button class="button primary">{tr('Send')}</button></div>
@@ -427,6 +429,7 @@ def app_page(project, projects, user, snapshot, selected, detail, query, owner, 
     heading = f"{tr('Question')} №{question['id']}" if question else tr('Task details') if detail else tr(VIEWS[selected])
     if question and question["decision"]:
         selected = "decisions"
+    ask_button = ""
     description = ""
     if detail:
         description = f'<a href="{link(project, view="tasks")}">← {tr('Back to tasks')}</a>'
@@ -463,7 +466,8 @@ def app_page(project, projects, user, snapshot, selected, detail, query, owner, 
         else:
             questions = sorted(questions, key=lambda q: q["recipient"] != user or bool(q["reply"]))
         items = "".join(question_card(project, q, user, can_write=can_write, may_close=may_close) for q in questions)
-        ask = direct_question_form(user, members) if can_write else ""
+        ask_button = direct_question_form(user, members) if can_write and not closed else ""
+        ask = ""
         blank = empty(tr('No open questions'), tr('Questions from teammates will appear here.'))
         if closed:
             ask = f"""<form class="filters" role="search">{hidden("view", selected)}{hidden("project", project)}
@@ -478,7 +482,7 @@ placeholder="{tr('Decision text, teammate or task')}" aria-label="{tr('Search de
     sidebar = menu(project, projects, user, selected, organization)
     intro = "" if selected == "inbox" else f"""<div class="page-heading"><div><h1>{heading}</h1>
 {f"<p>{description}</p>" if description else ""}</div>
-{create_button if selected == "tasks" and not detail else ""}</div>"""
+{create_button if selected == "tasks" and not detail else ""}{ask_button}</div>"""
     return page(f"""<div class="shell">{sidebar}
 <main class="container">
 {intro}
@@ -538,7 +542,7 @@ def menu(project, projects, user, selected, organization):
             extras += f'<a href="team?project={project}">{icon("access")}<span>{tr("Manage access")}</span></a>'
     if selected in ("team", "connect"):
         extras = extras.replace(f'<a href="{selected}', f'<a aria-current="page" href="{selected}')
-    return f"""<aside class="rail">
+    return f"""<aside class="rail" data-user="{escape(user)}" data-view="{escape(selected)}">
 <a class="brand" href="{link(project)}"><img src="/assets/logo-light.svg" alt="Koordinator" width="145"></a>
 <nav class="primary-nav" aria-label="{tr('Workspace navigation')}">{nav}</nav>
 <details class="more"><summary>{icon("menu")}{tr('Menu')}</summary></details>

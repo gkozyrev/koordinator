@@ -21,3 +21,6 @@ koordinator/assets/*
 !koordinator/memory/
 koordinator/memory/*
 !koordinator/memory/*.py
+
+!koordinator/assets/workspace.css
+!koordinator/assets/workspace.js

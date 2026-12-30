@@ -178,6 +178,10 @@ class Invitations(PostgresCase):
             browser.post("/", data=dict(action="switch", key=self.key))
             path = f"/w/{self.key}/connect?project=main"
             self.assertIn("Copy configuration", browser.get(path).text)
+            editor = f"/w/{self.key}/?project=main&view=office&section=documents&editor=new"
+            preview = dict(action="document_preview", text="**Public preview**")
+            self.assertEqual(browser.post(editor, data=preview, headers={"Origin": "https://elsewhere.example"}).status_code, 403)
+            self.assertIn("<strong>Public preview</strong>", browser.post(editor, data=preview).text)
             data = dict(action="create", client="codex")
             self.assertEqual(browser.post(path, data=data, headers={"Origin": "https://elsewhere.example"}).status_code, 403)
             response = browser.post(path, data=data, headers={"X-Forwarded-Host": "elsewhere.example"})
@@ -247,6 +251,17 @@ class Invitations(PostgresCase):
         self.assertEqual(inspect().json()["result"]["structuredContent"]["title"], "Personal")
         self.client.post(url, data=dict(action="revoke", agent=issued["agent"]))
         self.assertEqual(inspect().status_code, 401)
+
+    def test_workspace_preview(self):
+        for asset in ("workspace.css", "workspace.js"):
+            self.assertEqual(self.client.get("/assets/" + asset).status_code, 200)
+        url = f"/w/{self.key}/?project=main&view=office&section=documents&editor=new"
+        fields = dict(action="document_preview", text="## Title\n\n<script>alert(1)</script>")
+        result = self.client.post(url, data=fields)
+        self.assertEqual(result.headers["X-Document-Preview"], "1")
+        self.assertIn("<h2>Title</h2>", result.text)
+        self.assertNotIn("<script>", result.text)
+        self.assertEqual(self.client.post(url, data=dict(fields, text="x"*8001)).status_code, 422)
 
     def test_release_pages_and_document(self):
         base = f"/w/{self.key}/"

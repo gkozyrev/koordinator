@@ -2,7 +2,7 @@
 # Upgrade the standard Linux Compose installation in place.
 set -eu
 umask 077
-version=1.0.1
+version=1.1.0
 printf '%s  compose.yaml\n' 160e84e80d1bf602b76781159c509a9bc7b863012f232a63a946133e1846c3fb | sha256sum -c -
 if [ -n "${KOORDINATOR_VERSION:-}" ] || [ -L .env ] ||
    { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.[01]|latest)$/ {exit 1}' .env; }; then

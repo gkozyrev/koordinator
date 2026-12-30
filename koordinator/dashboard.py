@@ -26,7 +26,7 @@ HEADERS = {
 
 async def dashboard_asset(request: Request):
     name = request.path_params["asset"]
-    if name not in {"app.css", "app.js", "favicon.svg", "mark-accent.svg", "logo-light.svg",
+    if name not in {"app.css", "app.js", "workspace.css", "workspace.js", "favicon.svg", "mark-accent.svg", "logo-light.svg",
                     "plex-latin.woff2", "plex-cyrillic.woff2", "plex-OFL.txt"}:
         return Response(status_code=404)
     return FileResponse(
@@ -94,6 +94,9 @@ def password_page(user, project, error=""):
 async def dashboard(request: Request, projects, passwords, public_origins, public_users, decision_owners, *, identity=None):
     public = request.headers.get("x-coordination-public") == "1"
     origin = f"{'https' if public else 'http'}://{request.headers.get('host')}"
+    if identity and not public:
+        # The organization portal validates the host and sets the configured HTTPS scheme.
+        origin = f"{request.url.scheme}://{request.headers.get('host')}"
     if public and origin not in public_origins:
         return Response(status_code=404, headers=HEADERS)
     user = request.session.get("user")
@@ -140,6 +143,12 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
     try:
         project, store = projects.select(user, params.get("project", available[0]))
         members = projects.members(project)
+        if identity and form and form.get("action") == "document_preview":
+            from koordinator.dashboard_views import MARKDOWN
+            content = form.get("text", "")
+            if not isinstance(content, str) or len(content) > 8000:
+                return Response(status_code=422, headers=HEADERS)
+            return Response(MARKDOWN.render(content), media_type="text/plain", headers={**HEADERS, "X-Document-Preview": "1"})
         if identity and params.get("view") == "search" and (form is None or form.get("action") == "search"):
             from koordinator.library_view import search_page
             query = (form or {}).get("query", "")

@@ -41,7 +41,7 @@ def library(project, docs, params, lead, write, submitted, error):
     tools = f"""<div class="page-heading"><p class="muted">{tr('Project documents are visible to project members. Use Work contexts for private materials.')}</p>{new}</div>"""
     if not docs:
         return tools + f'<section class="panel office-card">{tr("No documents yet")}</section>'
-    entries = "".join(f"""<a href="{url(doc=d['id'])}" data-match {'aria-current="page"' if d==selected else ''}>
+    entries = "".join(f"""<a href="{url(doc=d['id'])}" data-match data-kind="{d['kind']}" data-draft="{int(not d['approved_by'])}" {'aria-current="page"' if d==selected else ''}>
         <strong>{e(d['title'])}</strong><small>{kinds[d['kind']]} · v{d['version']} · {label(d)}</small></a>""" for d in docs)
     d = selected
     actions = ""
