@@ -57,12 +57,45 @@ def classify(job):
         tags.update(name for name, category in job["categories"].items()
                     if any(keyword.casefold() in body.casefold() for keyword in category["keywords"]))
         yield (pos, part.start(), part.end(), body, sorted(tags), embeddings[pos] if embeddings else None,
-               job["vectors"]["model"] if embeddings else None, conflict)
+               job["vectors"]["vector_space"] if embeddings else None, conflict)
+
+
+def check_sources(db, access, resource, source_version):
+    from .sources import source_row, configuration
+    # A local derivative cannot opt a restricted upstream feed into external processing.
+    queue = [(resource, source_version)]
+    seen = set()
+    contexts = set()
+    while queue:
+        key, version = queue.pop()
+        if (key, version) in seen:
+            continue
+        seen.add((key, version))
+        contexts.add(access.resource(key)["parent"])
+        if key != resource:
+            require(access.version_allowed(key, version))
+        source = db.execute("""SELECT source,valid_until>now() AND NOT withdrawn FROM memory_origin
+                            WHERE resource=?""", (key,)).fetchone()
+        if source:
+            row = source_row(db, source[0])
+            require(source[1] and row["status"] == "ok" and configuration(db, row).get("model_allowed") is True)
+            if key == resource:
+                require(access.admin("sources") and access.decision(source[0], "write"))
+            else:
+                access.get(key)
+        else:
+            item = access.get(key, "write" if key == resource else "read")
+            require(item["owner"] == access.person or key != resource)
+            if item["kind"] == "result":
+                queue.extend((dep[0], dep[1]) for dep in db.execute(
+                    "SELECT original,original_version FROM memory_dependency WHERE result=? AND version=?",
+                    (key, version)))
+
+    return sorted(contexts)
 
 
 def prepare(scope, job):
     from .providers import settings
-    from .sources import source_row, configuration
     if job["mode"] not in ("llm", "hybrid") and not job["embed"]:
         return
     from .access import Access
@@ -70,36 +103,11 @@ def prepare(scope, job):
         require(db.execute("SELECT 1 FROM memory_version WHERE resource=? AND version=? AND lease=?",
                            (job["resource"], job["version"], job["lease"])).fetchone())
         access = Access(db, job["actor"])
-        # A local derivative cannot opt a restricted upstream feed into external processing.
-        queue = [(job["resource"], job["version"])]
-        seen = set()
-        while queue:
-            key, version = queue.pop()
-            if (key, version) in seen:
-                continue
-            seen.add((key, version))
-            if key != job["resource"]:
-                require(access.version_allowed(key, version))
-            source = db.execute("""SELECT source,valid_until>now() AND NOT withdrawn FROM memory_origin
-                                WHERE resource=?""", (key,)).fetchone()
-            if source:
-                row = source_row(db, source[0])
-                require(source[1] and row["status"] == "ok" and configuration(db, row).get("model_allowed") is True)
-                if key == job["resource"]:
-                    require(access.admin("sources") and access.decision(source[0], "write"))
-                else:
-                    access.get(key)
-            else:
-                item = access.get(key, "write" if key == job["resource"] else "read")
-                require(item["owner"] == access.person or key != job["resource"])
-                if item["kind"] == "result":
-                    queue.extend((dep[0], dep[1]) for dep in db.execute(
-                        "SELECT original,original_version FROM memory_dependency WHERE result=? AND version=?",
-                        (key, version)))
+        contexts = check_sources(db, access, job["resource"], job["version"])
         if job["mode"] in ("llm", "hybrid"):
-            job["classifier"] = settings(db, "models", "classification")
+            job["classifier"] = settings(db, "models", "classification", contexts)
         if job["embed"]:
-            job["vectors"] = settings(db, "models", "embeddings")
+            job["vectors"] = settings(db, "models", "embeddings", contexts)
 
 
 def finish(scope, job, fragments):

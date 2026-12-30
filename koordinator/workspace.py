@@ -147,6 +147,11 @@ class SessionStore(Store):
         return self.change("attach", task_id, Store.add_attachment, task_id, name, media_type, content,
                            permission="files")
 
+    def attachments(self, db, task_id):
+        if "files" not in rights(db, self.user):
+            return []
+        return Store.attachments(db, task_id)
+
     def attachment(self, task_id, attachment_id):
         with self.connection() as db:
             require("files" in rights(db, self.user))

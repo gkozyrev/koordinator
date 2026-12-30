@@ -54,6 +54,8 @@ def portal(directory, port, *, setup=None):
         async with anyio.create_task_group() as group:
             app.state.managers = group
             from koordinator.memory.worker import run_worker
+            from koordinator.file_index import run_worker as run_index
+            group.start_soon(run_index, directory)
             group.start_soon(run_worker, directory)
             for org in directory.orgs.values():
                 await group.start(serve_org, org)
@@ -174,7 +176,8 @@ def portal(directory, port, *, setup=None):
                                    f'<input type="hidden" name="key" value="{other}">{buttons}</form>')
                 picker = f'<details class="companies"><summary>{escape(org.title)} ⇄</summary>{"".join(choices)}<a href="/">{tr("Organizations")}</a></details>'
                 html = html.replace(switch, picker, 1)
-            return HTMLResponse(html, status_code=response.status_code, headers=HEADERS)
+            return HTMLResponse(html, status_code=response.status_code, headers={
+                **HEADERS, "Content-Security-Policy": response.headers["Content-Security-Policy"]})
 
         if request.url.path.endswith("/connect"):
             from koordinator.connect import connect

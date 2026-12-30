@@ -8,7 +8,7 @@ Use PostgreSQL 15 or newer, UTF-8 and a dedicated database. The portal and Compo
 
 For a new installation, download the standalone compose.yaml from the latest GitHub Release and run `docker compose up -d --wait` followed by `docker compose logs coordinator`. Open the private setup link printed by the coordinator. See [first login and restarts](../START.md). The database has no published port. The portal uses a separate database role with CONNECT and CREATE privileges.
 
-Keep both named volumes. The database wrapper generates the application password on first boot and shares it read-only with the portal. Database administration uses the local socket inside the database container. If you already supplied APP_PASSWORD and POSTGRES_PASSWORD with an environment file, continue using `docker compose --env-file /path/to/your/file` in place of `docker compose` below. Changing those values does not rotate existing credentials.
+Keep all named volumes, including storage on installations with [Drive](STORAGE.md). The database wrapper generates the application password on first boot and shares it read-only with the portal. Database administration uses the local socket inside the database container. If you already supplied APP_PASSWORD and POSTGRES_PASSWORD with an environment file, continue using `docker compose --env-file /path/to/your/file` in place of `docker compose` below. Changing those values does not rotate existing credentials.
 
 For an optional sample installation in a separate Compose project, run `docker compose -p koordinator-demo run --rm coordinator python local.py demo` before `docker compose -p koordinator-demo up -d`. Use distinct demo passwords. Keep port 8877 free. Follow the [review exercise](LOCAL.md#try-a-review).
 
@@ -50,7 +50,7 @@ docker compose run --rm -v /absolute/path/to/offline-copy:/snapshot:ro coordinat
 
 ## PostgreSQL upgrades and backups
 
-Stop writers and take a full database backup with a compatible pg_dump. Keep the DSN free of inline passwords. Test restoration into an empty database with the same workspace path and an isolated client configuration.
+Stop writers, [back up file storage and its configuration](STORAGE.md#backup-and-migration) and take a full database backup with a compatible pg_dump. Keep the DSN free of inline passwords. Test restoration into an empty database with the same workspace path and an isolated client configuration.
 
 ```sh
 umask 077

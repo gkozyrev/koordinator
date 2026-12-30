@@ -85,6 +85,17 @@ def search_page(store, project, projects, org, query):
             match("Knowledge base", row["title"], row["body"], view="office", section="documents", doc=row["id"])
         for row in data["findings"]:
             match("Findings", row["issue"], view="office", section="findings")
+        if "files" in store.permissions():
+            from koordinator.drive import catalog
+            files, _, _ = catalog(store, query)
+            seen = set()
+            for file in files:
+                group = (file["origin"], file["path"])
+                if group in seen:
+                    continue
+                seen.add(group)
+                results.append(f'<a href="{link(project, view="drive", q=query)}"><small>{tr("Drive")} · '
+                               f'{e(file["source"])}</small><strong>{e(file["path"])}</strong></a>')
         for row in execute(store, "search", {"query": query})["items"]:
             results.append(f'<a href="{link(project, view="memory", record=row["resource"])}"><small>{tr("Work contexts")}</small>'
                            f'<strong>{e(row["title"])}</strong>{e(row["body"][:180])}</a>')

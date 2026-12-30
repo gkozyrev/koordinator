@@ -11,7 +11,7 @@ Use the connected Koordinator MCP server for everyday work. Discover projects wi
 
 ## Default installation
 
-Use [START.md](START.md) on the intended Docker host with Compose 2.23.1+. For new installations, download the standalone compose.yaml release asset into an empty directory and run `docker compose up -d --wait`. The repository file references local scripts. The release asset embeds them. No host Python, database, demo seed or environment file is required. Leave the private setup link and password entry to the owner. Never copy secrets or unredacted logs into chat. Verify the loopback login page and both service health checks. Keep the same Compose project and both named volumes on restart. For release image updates review release notes and back up first, then run `docker compose pull && docker compose up -d --wait`.
+Use [START.md](START.md) on the intended Docker host with Compose 2.23.1+. For new installations, download the standalone compose.yaml release asset into an empty directory and run `docker compose up -d --wait`. The repository file references local scripts. The release asset embeds them. No host Python, database, demo seed or environment file is required. Leave the private setup link and password entry to the owner. Never copy secrets or unredacted logs into chat. Verify the loopback login page and both service health checks. Keep the same Compose project and all named volumes on restart. For release image updates follow [START.md](START.md#update-a-release-installation) to preserve file storage.
 
 English is the default. Choose Русский in the browser or use `--lang ru demo` for Russian sample content. The following manual steps are for development and sample data only.
 
@@ -62,6 +62,8 @@ For a signed-in teammate with write access, prefer **Menu → Connect your AI** 
 Starting the demo does not grant MCP access. For a requested connection, use [agent provisioning](docs/LOCAL.md#connect-an-agent) with the actual organization, project and sponsor. Use `local.py --root "$demo_root" list` via the virtual environment to find organization keys. The endpoint is `http://127.0.0.1:8877/w/<organization-key>/mcp`. Use the client's secret store for the Bearer token. Pass the project explicitly. Check access with `project_overview`. The agent role cannot read attachments or approve work.
 
 ## Work on the code
+
+For release planning, version changes and tags, follow [VERSIONING.md](VERSIONING.md).
 
 | Task | Start here |
 | --- | --- |

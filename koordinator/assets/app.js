@@ -246,3 +246,64 @@ document.addEventListener('keydown', event => {
     search.click();
   }
 });
+
+const driveUpload = document.querySelector('[data-drive]');
+if (driveUpload) driveUpload.elements.file.multiple = true;
+driveUpload?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const files = Array.from(form.elements.file.files);
+  const origin = form.elements.origin.value;
+  const folder = form.elements.folder.value.replace(/^\/+|\/+$/g, '');
+  const button = form.querySelector('button');
+  const error = form.querySelector('output');
+  const label = button.textContent;
+  const post = async fields => {
+    const response = await fetch(location.href, {method: 'POST', body: new URLSearchParams(fields)});
+    if (!response.ok) throw new Error();
+    return response.json();
+  };
+  button.disabled = true;
+  error.hidden = true;
+  try {
+    for (const [index, file] of files.entries()) {
+      button.textContent = label + ' ' + (index + 1) + '/' + files.length;
+      const path = [folder, file.name].filter(Boolean).join('/');
+      const {url, key} = await post({action: 'prepare', path, size: file.size, origin});
+      if (url) {
+        const response = await fetch(url, {
+          method: 'PUT', body: file, credentials: 'omit', referrerPolicy: 'no-referrer',
+          headers: {'If-None-Match': '*', 'Content-Disposition': 'attachment'}
+        });
+        if (!response.ok) throw new Error();
+        await post({action: 'finish', key});
+      } else {
+        const body = new FormData();
+        body.set('file', file);
+        body.set('folder', folder);
+        body.set('origin', origin);
+        body.set('action', 'upload');
+        const response = await fetch(location.href, {method: 'POST', body, headers: {Accept: 'application/json'}});
+        if (!response.ok || !(await response.json()).id) throw new Error();
+      }
+    }
+    location.search = new URLSearchParams({project: new URLSearchParams(location.search).get('project'), view: 'drive'});
+  } catch {
+    error.hidden = false;
+    button.textContent = label;
+    button.disabled = false;
+  }
+});
+
+document.querySelectorAll('[data-copy-markdown]').forEach(button => {
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copyMarkdown);
+      const label = button.textContent;
+      button.textContent = button.dataset.copied;
+      setTimeout(() => { button.textContent = label; }, 1500);
+    } catch {
+      window.prompt('Markdown', button.dataset.copyMarkdown);
+    }
+  });
+});

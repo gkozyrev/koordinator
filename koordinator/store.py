@@ -225,8 +225,15 @@ class Store:
                 count = db.execute("SELECT count(*) FROM task_attachment WHERE task_id = ?", (task_id,)).fetchone()[0]
                 if count >= MAX_ATTACHMENTS:
                     raise CoordinationError("A task can have at most 20 attachments.")
-                db.execute("INSERT INTO task_attachment(task_id,id,name,media_type,size,content) VALUES (?, ?, ?, ?, ?, ?)",
-                           (task_id, attachment_id, name, media_type, size, content))
+                values = (task_id, attachment_id, name, media_type, size)
+                if hasattr(db, "scope"):
+                    from koordinator.drive import attachment_file
+                    ref = attachment_file(db, actor, task_id, name, content)
+                    db.execute("INSERT INTO task_attachment(task_id,id,name,media_type,size,drive_id) VALUES (?,?,?,?,?,?)",
+                               (*values, ref))
+                else:
+                    db.execute("INSERT INTO task_attachment(task_id,id,name,media_type,size,content) VALUES (?,?,?,?,?,?)",
+                               (*values, content))
                 db.execute("UPDATE task SET revision = revision + 1, updated_at = ? WHERE id = ?",
                            (timestamp(), task_id))
         return {"id": attachment_id, "name": name, "media_type": media_type, "size": size}
@@ -258,7 +265,14 @@ class Store:
                              (task_id, attachment_id)).fetchone()
             if row is None:
                 raise CoordinationError("Unknown attachment.")
-            return dict(row)
+            result = dict(row)
+            if result["content"] is None:
+                from koordinator.storage import Storage
+                backend, key = db.execute("""SELECT backend,object_key FROM drive_version v JOIN task_attachment a
+                    ON a.drive_id=v.id WHERE a.task_id=? AND a.id=?""", (task_id, attachment_id)).fetchone()
+                with Storage(db.scope, backend).read(key) as stream:
+                    result["content"] = stream.read(MAX_ATTACHMENT_BYTES + 1)
+            return result
 
     @staticmethod
     def public_question(row):

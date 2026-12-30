@@ -104,6 +104,9 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
     if version is None or version != request.session.get("version") or (public and user not in public_users):
         user = None
         request.session.clear()
+    if identity and user and request.query_params.get("view") == "drive":
+        from koordinator.drive_view import view
+        return await view(request, projects, user, projects.visible(user), HEADERS)
     form = None
     if request.method == "POST":
         if request.headers.get("origin") != origin:
@@ -142,6 +145,9 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
     error = ""
     try:
         project, store = projects.select(user, params.get("project", available[0]))
+        if identity and params.get("view") == "ai":
+            from koordinator.ai_view import view
+            return view(store, project, projects, available, request.scope.get("org_admin"), form, HEADERS)
         members = projects.members(project)
         if identity and form and form.get("action") == "document_preview":
             from koordinator.dashboard_views import MARKDOWN
@@ -177,6 +183,13 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
         task_id = params.get("task")
         attachment_id = params.get("attachment")
         if attachment_id is not None and task_id and form is None:
+            if identity:
+                from anyio import to_thread
+                from koordinator.drive import attachment_version
+                from koordinator.drive_view import file_response
+                ref = attachment_version(store, task_id, attachment_id)
+                if ref:
+                    return await to_thread.run_sync(file_response, store, ref, HEADERS, False)
             attachment = store.attachment(task_id, attachment_id)
             filename = quote(attachment["name"], safe="")
             return Response(

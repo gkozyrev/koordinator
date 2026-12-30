@@ -1,5 +1,5 @@
 #!/bin/sh
-# Koordinator v1.1.0, for a new release installation only.
+# Koordinator v1.2.0, for a new release installation only.
 set -eu
 umask 077
 state="${XDG_STATE_HOME:-$HOME/.local/state}/koordinator"
@@ -8,19 +8,19 @@ if [ -e "$state/runtime/compose.yaml" ]; then
   exit 1
 fi
 verify_release() {
-  printf '%s  %s\n' 160e84e80d1bf602b76781159c509a9bc7b863012f232a63a946133e1846c3fb "$1" | sha256sum -c -
+  printf '%s  %s\n' 6e5a608e87c283d78af93cb327055dd9f26890c3c19f98a71600084e5aba00f4 "$1" | sha256sum -c -
 }
 case "${1:-start}" in
   start)
     if [ ! -e compose.yaml ]; then
       tmp=$(mktemp ./koordinator-compose.XXXXXXXX)
-      curl -fsSL https://github.com/gkozyrev/koordinator/releases/download/v1.1.0/compose.yaml -o "$tmp"
+      curl -fsSL https://github.com/gkozyrev/koordinator/releases/download/v1.2.0/compose.yaml -o "$tmp"
       verify_release "$tmp"
       mv -n "$tmp" compose.yaml
     fi
     verify_release "compose.yaml"
     if [ ! -e .env ]; then
-      (set -C; echo KOORDINATOR_VERSION=1.1.0 > .env)
+      (set -C; echo KOORDINATOR_VERSION=1.2.0 > .env)
     fi
     docker compose -f compose.yaml up -d --wait
     docker compose -f compose.yaml ps

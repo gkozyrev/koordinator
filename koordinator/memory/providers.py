@@ -1,26 +1,19 @@
 """Only operator-provisioned destinations. Connections cannot supply arbitrary URLs or headers."""
 import json
-import os
-from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
 
 from koordinator.authorization import require
+from koordinator import ai_gateway
 
 
-def settings(db, section, name):
-    file = os.getenv("KOORDINATOR_PROVIDERS")
-    require(file)
-    org, project = db.execute("SELECT org,project FROM binding").fetchone()
-    try:
-        # Keep the operator's file, including credentials, outside the application database.
-        data = json.loads(Path(file).read_text())
-        config = data[org][project][section][name]
-        require(isinstance(config, dict))
-        return config
-    except (OSError, ValueError, KeyError, TypeError):
-        require(False)
+def settings(db, section, name, contexts=()):
+    if section == "models":
+        return ai_gateway.resolve(db, name, contexts)
+    config = ai_gateway.project_config(db).get(section, {})
+    require(isinstance(config, dict) and isinstance(config.get(name), dict))
+    return config[name]
 
 
 def request_json(url, token=None, *, payload=None):
@@ -51,8 +44,12 @@ def model_tags(config, parts, categories):
             {"role": "user", "content": json.dumps({"categories": categories, "fragments": parts})}
         ],
     }
-    answer = request_json(config["url"], config.get("token"), payload=payload)
-    tags = TypeAdapter(list[list[Login]]).validate_json(answer["choices"][0]["message"]["content"])
+    wrapped = config.get("provider") == "deepseek"
+    if wrapped:
+        payload["messages"][0]["content"] += ' Wrap the array in a JSON object, e.g. {"tags":[["finance"],[]]}.'
+    answer = ai_gateway.send(config, payload)
+    content = json.loads(answer["choices"][0]["message"]["content"])
+    tags = TypeAdapter(list[list[Login]]).validate_python(content["tags"] if wrapped else content)
     if len(tags) != len(parts) or any(set(row)-categories.keys() for row in tags):
         raise ValueError("Invalid classification")
     return tags
@@ -61,7 +58,7 @@ def model_tags(config, parts, categories):
 def vectors(config, parts):
     import math
     payload = {"model": config["model"], "input": parts}
-    answer = request_json(config["url"], config.get("token"), payload=payload)
+    answer = ai_gateway.send(config, payload)
     rows = sorted(answer["data"], key=lambda item: item["index"])
     if [r["index"] for r in rows] != list(range(len(parts))):
         raise ValueError("Invalid embedding indices")

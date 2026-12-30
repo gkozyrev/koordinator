@@ -36,10 +36,13 @@ class Transaction:
 
 class Scope:
     def __init__(self, *parts):
+        self.root = Path(parts[0])
         self.name = "ko_" + sha256("\0".join(parts).encode()).hexdigest()[:48]
 
     def project(self, org, project):
-        return Scope(self.name, org, project)
+        scope = Scope(self.name, org, project)
+        scope.catalog, scope.org = self, org
+        return scope
 
     def select(self, db, *, write=False):
         if write:
@@ -61,6 +64,7 @@ class Scope:
             else:
                 conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             db = Transaction(conn)
+            db.scope = self
             self.select(db, write=write)
             yield db
 

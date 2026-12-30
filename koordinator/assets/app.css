@@ -519,3 +519,25 @@ th { color:var(--muted); font-size:.8rem; font-weight:400; white-space:nowrap; p
 .sheet-panel{background:#202125}
 .sheet-panel h2{font-size:1.35rem}
 .shell .ai-connect{margin:0 auto}
+
+.drive .drive-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:10px 0 }
+.drive form.drive-row { align-items:end; margin-top:24px }
+.drive .drive-row input,.drive .drive-row select { width:auto; max-width:100% }
+.drive article { border-top:1px solid var(--line); padding:16px 0; overflow-wrap:anywhere }
+.drive small,.drive summary { color:var(--muted) }
+.drive summary { cursor:pointer }
+.drive-file img,.markdown img,.reading img { max-width:100%; height:auto }
+.drive-info { display:flex; flex:1 0 100%; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px }
+.drive-info p,.drive-info details { width:100%; overflow-wrap:anywhere }
+.drive-policy { margin:12px 0 }
+.drive-policy td,.drive-policy th { padding:4px 12px; text-align:center }
+.drive-policy input { width:auto }
+
+.ai-settings .panel { display:grid; gap:16px; padding:24px; margin:18px 0; min-width:0 }
+.ai-settings .ai-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:16px; align-items:end }
+.ai-settings label { display:grid; gap:6px; min-width:0 }
+.ai-settings select,.ai-settings input { width:100%; min-width:0 }
+.ai-settings .button { justify-self:start }
+.ai-settings small { color:var(--muted) }
+.ai-settings table { width:100%; text-align:left }
+.ai-settings td,.ai-settings th { padding:8px; border-bottom:1px solid var(--line) }

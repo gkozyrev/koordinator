@@ -9,5 +9,6 @@ RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r
 
 COPY local.py server.py ./
 COPY koordinator/ ./koordinator/
+RUN mkdir /storage && chown 1000:1000 /storage
 USER 1000:1000
 CMD ["python", "local.py", "serve"]

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from html import escape
 from urllib.parse import urlencode
@@ -11,7 +12,16 @@ from koordinator.i18n import language, language_picker, tr
 STATUS = {"active": "In progress", "blocked": "Blocker", "done": "Done"}
 VIEWS = {"inbox": "Inbox", "tasks": "Tasks", "overlaps": "Overlaps", "questions": "Questions", "decisions": "Decisions", "archive": "Archive"}
 LABELS = {"default": "Default"}
+
+
 class DocumentRenderer(RendererHTML):
+    def image(self, tokens, idx, options, env):
+        token = tokens[idx]
+        src = token.attrGet("src") or ""
+        if not re.fullmatch(r"\?project=[a-z][a-z0-9-]*&view=drive&file=[0-9a-f]{32}&preview=1", src):
+            return escape(token.content)
+        return f'<img loading="lazy" src="{escape(src)}" alt="{escape(token.content)}">'
+
     def table_open(self, tokens, idx, options, env):
         return ('<div class="markdown-table" tabindex="0" role="region" aria-label="Table">'
                 + self.renderToken(tokens, idx, options, env))
@@ -30,7 +40,7 @@ class DocumentRenderer(RendererHTML):
 
 
 MARKDOWN = MarkdownIt("commonmark", {"html": False}, renderer_cls=DocumentRenderer)
-MARKDOWN.enable(["table", "strikethrough"]).disable("image")
+MARKDOWN.enable(["table", "strikethrough"])
 
 
 def page(body, title="Koordinator", body_class=""):
@@ -503,6 +513,8 @@ def icon(key):
         "findings": "M5 21V4h15l-4 5 4 5H5",
         "summary": "M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M2 20a7 6 0 0 1 14 0 M16 5q6 3 0 6m2 4q4 1 4 5",
         "events": "M3 10a9 9 0 1 1 1 7 M3 5v5h5 M12 7v5l4 2",
+        "ai": "M3 7h18M3 17h18M8 4v6m8 4v6",
+        "drive": "M3 6h7l2 2h9v12H3z",
         "memory": "M4 5h16v14H4z M8 9h8 M8 13h5",
         "access": "M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3",
         "menu": "M4 6h16M4 12h16M4 18h16",
@@ -533,11 +545,13 @@ def menu(project, projects, user, selected, organization):
         from koordinator.office import SECTIONS
         title, admin = organization
         switch = f'<a class="switch" href="/">{escape(title)} <span>⇄</span></a>'
+        nav += entry("drive", tr("Drive"), view="drive")
         nav += entry("runs", tr(SECTIONS["runs"]), view="office", section="runs")
         extras = f'<a data-project-search href="{link(project, view="search")}">{tr("Search project")} <small>⌘ K</small></a>' + entry("memory", tr("Work contexts"), view="memory") + extras
         extras += f'<small>{tr("Workflows and knowledge")}</small>'
         extras += "".join(entry(k, tr(v), view="office", section=k) for k, v in SECTIONS.items() if k != "runs")
         extras += f'<a href="connect?project={project}">{icon("access")}<span>{tr("Connect your AI")}</span></a>'
+        extras += entry("ai", tr("AI providers"), view="ai")
         if admin:
             extras += f'<a href="team?project={project}">{icon("access")}<span>{tr("Manage access")}</span></a>'
     if selected in ("team", "connect"):

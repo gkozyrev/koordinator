@@ -31,6 +31,10 @@ def main():
     commands.add_parser("demo")
     commands.add_parser("list")
     team_cli.configure(commands)
+    files = commands.add_parser("migrate-files", help="Export legacy attachments or copy all files to a target")
+    files.add_argument("org")
+    files.add_argument("project")
+    files.add_argument("--target")
     commands.add_parser("migrate")
     commands.add_parser("import-sqlite").add_argument("source", type=Path, help="Offline workspace with identity.sqlite3, directory.sqlite3 and organization folders")
     admin = commands.add_parser("admin")
@@ -76,6 +80,10 @@ def run(args):
         return
     directory = Directory(args.root)
     match args.command:
+        case "migrate-files":
+            from koordinator.drive import migrate
+            require(args.org in directory.orgs and args.project in directory.orgs[args.org].entries)
+            print(migrate(directory.orgs[args.org].entries[args.project].path, args.target))
         case "migrate":
             print(directory.path.name)
         case "user":

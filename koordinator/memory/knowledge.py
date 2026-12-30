@@ -215,7 +215,7 @@ class Semantic(Page):
               FROM memory_fragment f JOIN memory_stream s ON f.resource=s.resource AND f.version=s.latest
               JOIN memory_version v ON v.resource=f.resource AND v.version=f.version
               WHERE f.resource=ANY(?) AND f.embedding_model=? AND v.state='ready'
-              ORDER BY f.resource,f.position""", (allowed, config["model"]))
+              ORDER BY f.resource,f.position""", (allowed, config["vector_space"]))
         ranked = []
         for record in rows:
             item = dict(record)

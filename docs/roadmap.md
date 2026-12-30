@@ -14,7 +14,7 @@ These are areas of one application. The proposed capabilities have no release da
 | --- | --- | --- |
 | Tasks | Owners, status, checklists and shared area keys | Suggest related work across departments and explain each match |
 | Agents | Scoped MCP tools and time-limited grants | Notify affected participants when a decision changes |
-| Drive | Task attachments stored in PostgreSQL | Versioned files, customer storage connectors and dependency tracking |
+| Drive | Versioned files, task attachments, local storage and S3 profiles | External catalog indexing and dependency tracking |
 | Knowledge | Private contexts, classified fragments, evidence links and optional semantic search | More source adapters and richer indexing |
 | Decisions | Questions, recorded answers and an event log | Give the responsible person one review queue with consequences of delay |
 | Flow | Linear processes with review steps | Connect approvals to evidence of delivery and acceptance |

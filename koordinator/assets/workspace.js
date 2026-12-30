@@ -162,6 +162,7 @@ const labels={
   questions:tr('Ask a teammate and keep the answer with the work.','Обсуждайте задачи и сохраняйте ответы коллег.'),
   decisions:tr('See what the team agreed on and why.','Договорённости команды и их обоснование.'),
   runs:tr('Check submitted work and give the author a clear next step.','Проверьте работу и укажите следующий шаг.'),
+  ai:tr('Choose which models can process project data and review costs.','Выбор моделей для данных проекта и контроль расходов.'),
   drive:tr('Project files, task attachments and version history.','Файлы проекта, вложения задач и история версий.'),
   memory:tr('Keep material private or share it with selected teammates.','Храните материалы для себя или делитесь ими с коллегами.'),
   archive:tr('Revisit completed work.','Завершённые задачи проекта.'),

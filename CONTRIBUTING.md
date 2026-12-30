@@ -27,6 +27,8 @@ In the pull request, explain the user-visible result, tests run and remaining li
 
 ## Container releases
 
+Use the [versioning rules](VERSIONING.md) to classify changes and choose the next release number.
+
 For local development on a Docker host set `KOORDINATOR_VERSION=local` when running Compose against the image built above. To inspect the standalone release configuration run `python3 docker/release_compose.py`. The repository Compose file reads both PostgreSQL configs from disk. The release generator embeds them.
 
 Publishing a stable GitHub Release tagged `vX.Y.Z` runs CI, builds Linux amd64 and arm64 images, publishes the numeric tag to GHCR and attaches the standalone compose.yaml. Only the release marked latest also updates the latest image tag. Prereleases are skipped.

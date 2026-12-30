@@ -1,5 +1,7 @@
 # Project memory
 
+See [AI providers](AI.md) for DeepSeek, local models, routing, context restrictions and usage.
+
 [Russian guide](MEMORY_RU.md) · [Local setup](LOCAL.md) · [Backup and restore](POSTGRES.md)
 
 These instructions cover the PostgreSQL organization portal in this checkout. SQLite compatibility modes keep their previous tools. Back up before upgrading and keep the same resolved root. Run the existing migration command and restart the portal. The portal runs indexing and polling in the background. No external model or provider file is needed to start.

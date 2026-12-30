@@ -52,13 +52,13 @@ Replace the example domain with yours. Use that HTTPS origin in place of the loc
 
 ## Stop and restart
 
-Run `docker compose stop` to stop, `docker compose up -d --wait` to restart and `docker compose ps` to check health. Keep the same directory name and Compose project. The **pgdata** volume holds workspaces and attachments. **credentials** holds the database login secret. Keep both volumes.
+Run `docker compose stop` to stop, `docker compose up -d --wait` to restart and `docker compose ps` to check health. Keep the same directory name and Compose project. Keep **pgdata** for workspaces and legacy attachments, **credentials** for the database login secret and **storage** for local files on versions with [Drive](docs/STORAGE.md). Back up all three and any connected buckets together.
 
 ## Update a release installation
 
-For the standard Linux v0.1.0, v0.2.0, v0.2.1, v1.0.0 or v1.0.1 installation, download [update.sh](https://github.com/gkozyrev/koordinator/releases/download/v1.1.0/update.sh) into the original installation directory and run `sh update.sh` there. It pulls 1.1.0, pauses the application for a database backup, saves the configuration and credentials, changes the pin and waits for health. Keep the private backup off the server too. Verify sign-in, projects and MCP connectivity. See [recovery notes](install/RELEASE.md).
+For the standard Linux v0.1.0, v0.2.0, v0.2.1, v1.0.0, v1.0.1 or v1.1.0 installation, download [update.sh](https://github.com/gkozyrev/koordinator/releases/download/v1.2.0/update.sh) into the original installation directory and run `sh update.sh` there. It pulls 1.2.0, pauses the application for a database backup, saves the configuration and credentials, adds the storage volume, changes the pin and waits for health. Keep the private backup off the server too. Verify sign-in, projects and MCP connectivity. See [recovery notes](install/RELEASE.md).
 
-For a manual upgrade, change an existing `KOORDINATOR_VERSION=0.1.0` pin to `1.1.0` after backing up. Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
+For a manual upgrade, back up first. Merge the new [release configuration](https://github.com/gkozyrev/koordinator/releases/download/v1.2.0/compose.yaml) into your installation before changing the version pin to `1.2.0`. Add the named volume `storage`, mount it at `/storage` on coordinator and set `KOORDINATOR_STORAGE=/storage`. Ensure uid 1000 can write there. Review the [release notes](https://github.com/gkozyrev/koordinator/releases) for configuration changes. Back up the database and keep a secure copy of the credentials. Save your existing Compose file before applying any changes requested by the release notes.
 
 ```sh
 docker compose pull

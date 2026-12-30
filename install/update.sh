@@ -2,10 +2,10 @@
 # Upgrade the standard Linux Compose installation in place.
 set -eu
 umask 077
-version=1.1.0
+version=1.2.0
 printf '%s  compose.yaml\n' 160e84e80d1bf602b76781159c509a9bc7b863012f232a63a946133e1846c3fb | sha256sum -c -
 if [ -n "${KOORDINATOR_VERSION:-}" ] || [ -L .env ] ||
-   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.[01]|latest)$/ {exit 1}' .env; }; then
+   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.[01]|1\.1\.0|latest)$/ {exit 1}' .env; }; then
     echo "Custom version or environment. Follow START.md for a manual update." >&2
     exit 1
 fi
@@ -16,6 +16,17 @@ compose() {
         docker compose -f compose.yaml "$@"
     fi
 }
+# Convert the verified pre-Drive installer without touching operator overrides.
+next=$(mktemp ./compose.yaml.XXXXXXXX)
+sed '
+/^      KOORDINATOR_SETUP:/i\
+      KOORDINATOR_STORAGE: /storage
+/^      - credentials:\/credentials:ro$/a\
+      - storage:/storage
+/^  pgdata:$/a\
+  storage:
+' compose.yaml > "$next"
+printf '%s  %s\n' 6e5a608e87c283d78af93cb327055dd9f26890c3c19f98a71600084e5aba00f4 "$next" | sha256sum -c -
 for service in db coordinator; do
     compose ps --status running --services | grep -qx "$service" || {
         echo "Run in the existing installation directory with both services running." >&2
@@ -36,6 +47,7 @@ compose stop coordinator
 trap 'echo "Backup incomplete. Restarting previous service." >&2; compose start coordinator' EXIT
 compose exec -T db pg_dump -U postgres -d koordinator -Fc > "$backup/workspace.dump"
 compose exec -T db pg_restore --list < "$backup/workspace.dump" > "$backup/inventory.txt"
+mv "$next" compose.yaml
 mv "$pin" .env
 trap - EXIT
 if ! compose up -d --no-deps --wait --wait-timeout 180 coordinator; then

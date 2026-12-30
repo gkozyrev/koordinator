@@ -18,7 +18,7 @@ Use Docker Compose 2.23.1 or later. For an existing SQLite workspace, [plan the 
 
 Open the latest private setup link from the logs. Never share the link or unredacted logs. For remote access, configure the HTTPS origin as described in START.md and open the link on that domain. Enter a workspace name, username and password of 12–256 characters. You become administrator and lead of **main**.
 
-Use `docker compose stop` to stop and `docker compose up -d --wait` to restart. Keep the project name and both volumes, pgdata and credentials. [Back up the database](@postgres) before updates.
+Use `docker compose stop` to stop and `docker compose up -d --wait` to restart. Keep the project name and all volumes, including pgdata, credentials and storage when using Drive. Back up local files and connected buckets too. [Back up the database](@postgres) before updates.
 
 ## Invite a teammate to main
 

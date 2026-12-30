@@ -27,6 +27,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      KOORDINATOR_STORAGE: /storage
       KOORDINATOR_SETUP: "1"
       KOORDINATOR_PASSWORD_FILE: /credentials/app
       KOORDINATOR_BIND: 0.0.0.0
@@ -34,6 +35,7 @@ services:
       PGPASSWORD: "${APP_PASSWORD:-}"
     volumes:
       - credentials:/credentials:ro
+      - storage:/storage
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8877/', timeout=4).close()"]
       interval: 5s
@@ -43,6 +45,7 @@ services:
       - "127.0.0.1:8877:8877"
 volumes:
   pgdata:
+  storage:
   credentials:
 configs:
   start_db:

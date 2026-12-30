@@ -1,12 +1,12 @@
 # Deploy a private team workspace
 
-[Русский](TEAM_RU.md) · [Release v1.1.0](https://github.com/gkozyrev/koordinator/releases/tag/v1.1.0) · [Security](../SECURITY.md)
+[Русский](TEAM_RU.md) · [Release v1.2.0](https://github.com/gkozyrev/koordinator/releases/tag/v1.2.0) · [Security](../SECURITY.md)
 
 This is the self-hosted edition. Use one trusted Linux server (AMD64 or ARM64) with Docker Compose 2.23.1+, curl, sha256sum and port 8877 available on loopback. The server needs access to GitHub, GHCR and Docker Hub. Use a [public HTTPS origin](../START.md#first-sign-in) for the team. No public registration, external database or AI provider key is needed.
 
 ## 1. Operator — install once
 
-Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.1.0 release file only.
+Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.2.0 release file only.
 
 Download [koordinator.sh](https://raw.githubusercontent.com/gkozyrev/koordinator/main/install/koordinator.sh) or copy it from this folder. Review it and run:
 
@@ -14,7 +14,7 @@ Download [koordinator.sh](https://raw.githubusercontent.com/gkozyrev/koordinator
 sh koordinator.sh
 ```
 
-The helper verifies the standalone release file, pins the app in a new .env and starts both services. Check that db and coordinator are healthy. If either fails, inspect logs privately and check port availability, registry access and free disk space. Keep the directory, .env, pgdata and credentials. Do not remove volumes to retry.
+The helper verifies the standalone release file, pins the app in a new .env and starts both services. Check that db and coordinator are healthy. If either fails, inspect logs privately and check port availability, registry access and free disk space. Keep the directory, .env, pgdata, credentials and any storage volume. Do not remove volumes to retry.
 
 ## 2. Owner — register in the browser
 
@@ -24,7 +24,7 @@ In a private terminal on the server, from the installation directory, run `docke
 
 ## 3. Operator — issue individual access
 
-Version 1.1.0 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Manage access**. Use the helper below for v0.1.0 or a separate AI credential.
+Version 1.2.0 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Manage access**. Use the helper below for v0.1.0 or a separate AI credential.
 
 In the same server directory, replace sam with a new teammate login or the owner's existing login. Use a separate invitation for each person.
 
@@ -64,4 +64,4 @@ docker compose exec -T db pg_dump -U postgres -d koordinator -Fc > "$backup/work
 docker compose exec -T db pg_restore --list < "$backup/workspace.dump" > "$backup/inventory.txt"
 ```
 
-Check both commands succeeded. Store the database dump, .env, release file and a separate protected backup of the credentials volume off the server. An inventory check alone does not prove recoverability. [Test a restore](../docs/POSTGRES.md#postgresql-upgrades-and-backups) on an isolated instance with matching roles and the same namespace. Verify logins, decisions, permissions and files. [Review updates](../START.md#update-a-release-installation) before changing the pinned version.
+Check both commands succeeded. With [Drive](../docs/STORAGE.md), also back up the storage volume, configured buckets and storage settings during the same pause. Store the database dump, .env, release file and a separate protected backup of the credentials volume off the server. An inventory check alone does not prove recoverability. [Test a restore](../docs/POSTGRES.md#postgresql-upgrades-and-backups) on an isolated instance with matching roles and the same namespace. Verify logins, decisions, permissions and files. [Review updates](../START.md#update-a-release-installation) before changing the pinned version.
