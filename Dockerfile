@@ -1,9 +1,10 @@
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 LABEL org.opencontainers.image.source="https://github.com/gkozyrev/koordinator"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client-15 && rm -rf /var/lib/apt/lists/*
 COPY requirements.lock .
 RUN python -m pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.lock && python -m pip check
 

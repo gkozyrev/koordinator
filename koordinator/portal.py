@@ -58,6 +58,8 @@ def portal(directory, port, *, setup=None):
             app.state.managers = group
             from koordinator.memory.worker import run_worker
             from koordinator.file_index import run_worker as run_index
+            from koordinator.backups import worker as backup_worker
+            group.start_soon(backup_worker, directory)
             group.start_soon(run_index, directory)
             group.start_soon(run_worker, directory)
             for org in directory.orgs.values():
@@ -97,6 +99,14 @@ def portal(directory, port, *, setup=None):
         if session and (session["until"] <= time() or accounts.version(session["name"]) != session["version"]):
             sessions.pop(sid, None)
             session = None
+        if key is None and request.query_params.get("server") == "1":
+            if not session:
+                return denied()
+            from koordinator.server_settings import settings
+            try:
+                return await settings(request, directory, session["name"], HEADERS)
+            except CoordinationError:
+                return denied()
         if key is None:
             can_setup = setup_open and secrets.compare_digest(
                 request.query_params.get("setup", "").encode(), setup.encode())
@@ -169,6 +179,7 @@ def portal(directory, port, *, setup=None):
                 <form method="post"><input type="hidden" name="action" value="switch">
                 {buttons or tr('No organizations available')}</form>
                 {organization_link(session['name'])}
+                {f'<a href="/?server=1">{tr("Server settings")}</a>' if directory.server_admin(session["name"]) else ''}
                 <form method="post"><button class="button" name="action" value="logout">{tr('Sign out')}</button></form>
                 """), headers=HEADERS)
         if not session or session.get("active") != key:
@@ -211,6 +222,12 @@ def portal(directory, port, *, setup=None):
                 picker = f'<details class="companies"><summary>{escape(org.title)} ⇄</summary>{"".join(choices)}{organization_link(session["name"])}<a href="/">{tr("Organizations")}</a></details>'
                 html = html.replace(switch, picker, 1)
             project = request.query_params.get("project")
+            if "<!--project-settings-->" in html and directory.server_admin(session["name"]):
+                from koordinator.dashboard_views import icon
+                current = ' aria-current="page"' if section == "server" else ""
+                server_link = (f'<a href="server?project={project if project in org.entries else ""}"{current}>'
+                               f'{icon("access")}<span>{tr("Server settings")}</span></a>')
+                html = html.replace("<!--project-settings-->", "<!--project-settings-->" + server_link, 1)
             if project in org.entries and "<!--project-settings-->" in html:
                 with org.entries[project].connection() as db:
                     if "manage" in rights(db, alias):
@@ -225,6 +242,12 @@ def portal(directory, port, *, setup=None):
         if request.url.path.endswith("/connect"):
             from koordinator.connect import connect
             return decorate(await connect(request, directory, org, alias, HEADERS), "connect")
+        if request.url.path.endswith("/server"):
+            from koordinator.server_settings import settings
+            try:
+                return decorate(await settings(request, directory, session["name"], HEADERS), "server")
+            except CoordinationError:
+                return denied()
         if request.url.path.endswith("/settings"):
             from koordinator.office import project_settings
             try:
@@ -269,6 +292,7 @@ def portal(directory, port, *, setup=None):
                             Route("/join/{token}", join, methods=["GET", "POST"]),
                             Route("/w/{key}/", web, methods=["GET", "POST"]),
                             Route("/w/{key}/connect", web, methods=["GET", "POST"]),
+                            Route("/w/{key}/server", web, methods=["GET", "POST"]),
                             Route("/w/{key}/settings", web, methods=["GET", "POST"]),
                             Route("/w/{key}/team", web, methods=["GET", "POST"]),
                             Route("/assets/{asset}", dashboard_asset)], lifespan=lifespan)
@@ -292,7 +316,9 @@ def portal(directory, port, *, setup=None):
                 service = services.get(path[2])
                 if not service:
                     return await Response(status_code=401)(scope, receive, send)
-                return await service(dict(scope, path="/mcp", raw_path=b"/mcp"), receive, send)
+                from koordinator.diagnostics import observe
+                return await observe(directory.orgs[path[2]], service,
+                                     dict(scope, path="/mcp", raw_path=b"/mcp"), receive, send)
             if scope["method"] == "POST" and headers.get(b"origin") not in origins:
                 return await Response(status_code=403)(scope, receive, send)
             if public:

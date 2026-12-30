@@ -2,7 +2,7 @@
 # Upgrade the standard Linux Compose installation in place.
 set -eu
 umask 077
-version=1.2.2
+version=1.2.3
 current=6e5a608e87c283d78af93cb327055dd9f26890c3c19f98a71600084e5aba00f4
 checksum=$(sha256sum compose.yaml)
 case "${checksum%% *}" in
@@ -11,7 +11,7 @@ case "${checksum%% *}" in
     *) echo "Custom Compose file. Follow START.md for a manual update." >&2; exit 1 ;;
 esac
 if [ -n "${KOORDINATOR_VERSION:-}" ] || [ -L .env ] ||
-   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.[01]|1\.[12]\.0|1\.2\.1|latest)$/ {exit 1}' .env; }; then
+   { [ -f .env ] && ! awk 'NR!=1 || !/^KOORDINATOR_VERSION=(0\.1\.0|0\.2\.[01]|1\.0\.[01]|1\.[12]\.0|1\.2\.[12]|latest)$/ {exit 1}' .env; }; then
     echo "Custom version or environment. Follow START.md for a manual update." >&2
     exit 1
 fi

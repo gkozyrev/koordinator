@@ -522,10 +522,10 @@ function access(){
   invites.before(requests);
   if(!invites.textContent.trim())invites.append(node('p','ws-placeholder',tr('No active invitations','Нет активных приглашений')));
   if(!agents.textContent.trim())agents.append(node('p','ws-placeholder',tr('Connect your AI to delegate permissions.','Подключите ИИ, чтобы делегировать права.')));
-  const groups=[[members,create],[requests],[invites],[agents]];
+  const groups=[[members,create],[requests],[invites],[agents],[one('.org-people')]];
   const show=i=>groups.forEach((blocks,n)=>blocks.forEach(el=>el.hidden=i!==n));
-  const active=one('.invite-result')?2:0;
-  tabs([tr('Members','Сотрудники'),tr('Requests','Заявки')+'  '+req.length,tr('Invitations','Приглашения'),tr('AI permissions','Права ИИ')].map((s,i)=>[s,()=>show(i)]),requests,active);
+  const active=one('.invite-result')?2:query.has('members')?4:0;
+  tabs([tr('Projects','Проекты'),tr('Requests','Заявки')+'  '+req.length,tr('Invitations','Приглашения'),tr('AI permissions','Права ИИ'),tr('Members','Сотрудники')].map((s,i)=>[s,()=>show(i)]),requests,active);
   show(active);
   for(const f of all('form',members)){
     const label=one('label',f);

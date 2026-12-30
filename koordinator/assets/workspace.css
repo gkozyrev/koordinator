@@ -424,3 +424,19 @@ body p{line-height:1.65}
   .ws main:has(.access-area)>.ws-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
   .ws main:has(.access-area)>.ws-tabs .ws-tab{width:100%;justify-content:center}
 }
+.admin-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--border,#37383c)}
+.admin-row span,.admin-row strong{margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.admin-row small{display:block;color:var(--muted)}
+.admin-row button[value=offboard]{color:var(--relay,#ff8757)}
+.project-config small{overflow-wrap:anywhere}
+.project-config .office-card+.office-card{margin-top:20px}
+@media(max-width:600px){
+  .admin-row span{flex-basis:100%}
+  .admin-row button{flex:auto}
+}
+.ws .ai-connect form.ws-key button{flex:none;white-space:nowrap}
+.ws .ai-connect .key-check{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+@media(max-width:480px){
+  .ws .ai-connect form.ws-key{flex-wrap:wrap;padding:16px}
+  .ws .ai-connect form.ws-key span:nth-child(2){flex-basis:100%;overflow-wrap:anywhere}
+}

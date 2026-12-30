@@ -193,7 +193,16 @@ async def manage(request, directory, org, actor, headers, session):
                 project = fields.get("project")
                 login = fields.get("login")
                 role = fields.get("role")
-                if role == "create":
+                if role in ("offboard", "admin", "member") and login in people and actor != login:
+                    try:
+                        if role == "offboard":
+                            directory.offboard(org.key, actor, login)
+                        else:
+                            directory.administrator(org.key, login, role == "admin", actor=actor)
+                        return RedirectResponse("team?members=1", 303, headers=headers)
+                    except CoordinationError:
+                        error = tr("Cannot change permissions")
+                elif role == "create":
                     try:
                         directory.project(org.key, project, creator=actor)
                         return RedirectResponse(f"./?project={project}", 303, headers=headers)
@@ -203,8 +212,10 @@ async def manage(request, directory, org, actor, headers, session):
                       or role not in ("viewer", "worker", "lead", "off")):
                     error = tr('Cannot change permissions')
                 else:
-                    store = org.entries[project]
-                    store.grant(actor, login, role if role != "off" else "viewer", enabled=role != "off")
+                    try:
+                        directory.change_project_access(org.key, actor, project, login, role)
+                    except CoordinationError:
+                        error = tr("Cannot change permissions")
         if not error:
             return RedirectResponse("team", 303, headers=headers)
     create_form = f"""<form method="post" class="office-form"><input type="hidden" name="role" value="create">
@@ -218,10 +229,18 @@ async def manage(request, directory, org, actor, headers, session):
             <p role="alert">{e(error)}</p>{create_form}
             <a href="./">{tr('Cancel')}</a></section></main>""", tr('New project')), 422 if error else 200, headers=headers)
     sections = []
+    with directory.path.connection() as db:
+        admins = {r[0] for r in db.execute("SELECT login FROM administrator WHERE org=?", (org.key,))}
+        outstanding = {r[0] for r in db.execute(
+            "SELECT DISTINCT issuer FROM invitation WHERE org=? AND active", (org.key,))}
+    active = set(admins)
     for project, store in sorted(org.entries.items()):
         with store.connection() as db:
+            outstanding.update(r[0] for r in db.execute(
+                "SELECT DISTINCT sponsor FROM access WHERE role='agent' AND enabled=1"))
             roles = {row["login"]: row["role"] for row in db.execute(
                 "SELECT login,role FROM access WHERE enabled=1 AND (expires IS NULL OR expires>?)", (time(),))}
+        active.update(roles)
         own_role = {"viewer": tr("Viewer"), "worker": tr("Assignee"), "lead": tr("Lead"),
                     "legacy": tr("Legacy permissions")}.get(roles.get(actor), tr("No access"))
         forms = [f'<p class="muted">{e(actor)} · {own_role}</p>']
@@ -238,10 +257,26 @@ async def manage(request, directory, org, actor, headers, session):
               <label>{e(login)}<select name="role">{options}</select></label>
               <button class="button secondary">{tr('Save')}</button></form>""")
         sections.append(f'<section class="panel office-card"><h2>{e(project)}</h2>{"".join(forms)}</section>')
+    roster = []
+    for login in people:
+        if login == actor:
+            continue
+        admin = login in admins
+        status = tr("Administrator") if admin else tr("Member") if login in active else tr("No access")
+        offboard = (f'<button class="button secondary" name="role" value="offboard">{tr("Revoke all access")}</button>'
+                    if login in active or login in outstanding else "")
+        roster.append(f"""<form method="post" class="admin-row">
+            <input type="hidden" name="login" value="{e(login)}">
+            <span><strong>{e(login)}</strong><small>{status}</small></span>
+            <button class="button secondary" name="role" value="{'member' if admin else 'admin'}">
+            {tr('Remove admin role') if admin else tr('Make admin')}</button>{offboard}</form>""")
     return HTMLResponse(page(f"""<main class="container"><a href="/">{tr('Organizations')}</a> <a href="./">{tr('Back to tasks')}</a>
         <h1>{e(org.title)} · {tr('Organization settings')}</h1><p role="alert">{e(error)}</p>
         <section class="access-area">{invite_views.panel(directory, org, session)}</section>
         <section class="access-area">{invite_views.delegation_panel(org, actor)}</section>
+        <section class="panel office-card org-people"><h2>{tr('Organization members')}</h2>
+        <p class="muted">{tr("Revoking access disables every project, AI grant and invitation issued by this person in this organization. Server roles and other organizations are unaffected.")}</p>
+        {"".join(roster) or tr("No other members.")}</section>
         {create_form}<div class="office-grid">{"".join(sections)}</div>
         </main>""", tr('Access permissions')), 422 if error else 200, headers=headers)
 

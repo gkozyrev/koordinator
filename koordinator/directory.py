@@ -2,6 +2,7 @@
 import hashlib
 import re
 import secrets
+from time import time
 from pathlib import Path
 
 from mcp.server.auth.provider import AccessToken
@@ -35,6 +36,8 @@ class Organization(Projects):
         with self.path.connection() as db:
             row = db.execute("SELECT login FROM agent WHERE org=? AND digest=?", (self.key, digest)).fetchone()
         if row and self.visible(row[0]):
+            from koordinator.diagnostics import authenticated
+            authenticated(row[0])
             return AccessToken(token=token, client_id=row[0], scopes=[])
         return None
 
@@ -80,8 +83,11 @@ class Directory:
         with self.path.connection() as db:
             return bool(db.execute("SELECT 1 FROM server_administrator WHERE username=?", (username,)).fetchone())
 
-    def set_server_admin(self, username, enabled):
+    def set_server_admin(self, username, enabled, *, actor=None):
         with self.path.connection(write=True) as db:
+            if actor is not None:
+                require(actor != username and db.execute(
+                    "SELECT 1 FROM server_administrator WHERE username=?", (actor,)).fetchone())
             require(db.execute("SELECT 1 FROM password WHERE username=?", (username,)).fetchone())
             if enabled:
                 db.execute("INSERT INTO server_administrator VALUES (?) ON CONFLICT DO NOTHING", (username,))
@@ -160,8 +166,11 @@ class Directory:
         with self.path.connection() as db:
             return bool(db.execute("SELECT 1 FROM administrator WHERE org=? AND login=?", (key, login)).fetchone())
 
-    def administrator(self, key, login, enabled):
+    def administrator(self, key, login, enabled, *, actor=None):
         with self.path.connection(write=True) as db:
+            if actor is not None:
+                require(actor != login and db.execute(
+                    "SELECT 1 FROM administrator WHERE org=? AND login=?", (key, actor)).fetchone())
             require(db.execute("SELECT 1 FROM member WHERE org=? AND login=?", (key, login)).fetchone())
             if enabled:
                 db.execute("INSERT INTO administrator VALUES(?,?) ON CONFLICT DO NOTHING", (key, login))
@@ -201,3 +210,44 @@ class Directory:
             row = db.execute("SELECT * FROM access WHERE login=?", (login,)).fetchone()
             require(row)
             store.set_access(db, "@operator", login, row["role"], row["sponsor"], row["expires"], enabled=False)
+
+    def change_project_access(self, key, actor, project, login, role):
+        require(role in ("viewer", "worker", "lead", "off") and actor != login)
+        with self.path.connection(write=True) as db:
+            require(db.execute("SELECT 1 FROM administrator WHERE org=? AND login=?", (key, actor)).fetchone())
+            require(db.execute("SELECT 1 FROM member WHERE org=? AND login=?", (key, login)).fetchone())
+            store = self.orgs[key].entries[project]
+            store.path.select(db, write=True)
+            row = db.execute("SELECT enabled,expires FROM access WHERE login=?", (login,)).fetchone()
+            expiry = row["expires"] if row else None
+            # A new grant after revocation or expiry is distinct from a role edit.
+            if not row or not row["enabled"] or (expiry is not None and expiry <= time()):
+                expiry = None
+            store.set_access(db, actor, login, role if role != "off" else "viewer",
+                             expires=expiry, enabled=role != "off")
+
+    def offboard(self, key, actor, login):
+        """Revoke one membership's authority atomically, retaining identity and history."""
+        require(actor != login)
+        with self.path.connection(write=True) as db:
+            require(db.execute("SELECT 1 FROM administrator WHERE org=? AND login=?", (key, actor)).fetchone())
+            require(db.execute("SELECT 1 FROM member WHERE org=? AND login=?", (key, login)).fetchone())
+            db.execute("DELETE FROM administrator WHERE org=? AND login=?", (key, login))
+            db.execute("UPDATE invitation SET active=false WHERE org=? AND issuer=?", (key, login))
+            revoked, shared = set(), set()
+            projects = db.execute("SELECT name FROM project WHERE org=? ORDER BY name", (key,)).fetchall()
+            for (project,) in projects:
+                self.path.project(key, project).select(db, write=True)
+                for row in db.execute("SELECT * FROM access WHERE enabled=1 AND (login=? OR role='agent')",
+                                      (login,)).fetchall():
+                    if row["login"] == login or row["sponsor"] == login:
+                        Workspace.set_access(db, actor, row["login"], row["role"], row["sponsor"],
+                                             row["expires"], enabled=False)
+                        if row["role"] == "agent":
+                            revoked.add(row["login"])
+                    else:
+                        shared.add(row["login"])
+            self.path.select(db)
+            for agent in revoked - shared:
+                db.execute("UPDATE agent SET digest=? WHERE org=? AND login=?",
+                           (secrets.token_hex(32), key, agent))

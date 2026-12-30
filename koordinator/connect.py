@@ -55,8 +55,28 @@ async def connect(request, directory, org, actor, headers):
         allowed = "write" in rights(db, actor)
         agents = db.execute("""SELECT login,expires FROM access WHERE sponsor=? AND role='agent'
                                AND enabled=1 AND (expires IS NULL OR expires>?) ORDER BY expires""", (actor, time())).fetchall()
+    with directory.path.connection() as db:
+        activity = {r["login"]: r for r in db.execute(
+            "SELECT a.login,m.last_seen,m.requests,m.failures,m.failed_at,m.last_error FROM agent a "
+            "LEFT JOIN mcp_activity m USING (org,login) WHERE a.org=? AND a.login=ANY(?)",
+            (org.key, [login for login, _ in agents]))} if agents else {}
+
+    def diagnostics(login):
+        item = activity.get(login)
+        if not item or not allowed:
+            return tr("Check your project permissions and try again.")
+        if not item["last_seen"]:
+            return tr("No MCP requests yet. Ask your AI to run project_overview.")
+        def utc(value):
+            return value.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        result = (f'{tr("Last request")} · {utc(item["last_seen"])}<br>'
+                  f'{tr("MCP requests")} · {item["requests"]} · {tr("Errors")} · {item["failures"]}')
+        if item["failed_at"]:
+            result += f'<br>{tr("Last error")} · {escape(item["last_error"])} · {utc(item["failed_at"])}'
+        return result
+
     rows = "".join(f"""<form method="post" class="ai-row"><span>{escape(login)}<br>
-        <small>{tr("Expires") + datetime.fromtimestamp(expiry, timezone.utc).strftime(" %Y-%m-%d %H:%M UTC") if expiry else tr("No expiration")}</small></span>
+        <small>{tr("Expires") + datetime.fromtimestamp(expiry, timezone.utc).strftime(" %Y-%m-%d %H:%M UTC") if expiry else tr("No expiration")}</small><br><small>{diagnostics(login)}</small></span>
         <input type="hidden" name="agent" value="{escape(login)}">
         <button class="button secondary" name="action" value="revoke">{tr("Revoke")}</button></form>"""
         for login, expiry in agents)
@@ -84,4 +104,7 @@ async def connect(request, directory, org, actor, headers):
         <section class="panel office-card"><h2>{tr("New connection")}</h2>
         <p>{tr("Your AI can read and write in this project. Keep the key and configuration private.")}</p>{setup}</section>
         <section class="panel office-card"><h2>{tr("Active connections")}</h2>
+        <p class="muted">{tr("Activity covers authenticated requests across projects using the same key.")}</p>
+        <div class="key-check"><a class="button secondary" href="connect?project={project}&amp;check=1">{tr("Check access")}</a>
+        {tr("Project and key access verified.") if request.query_params.get("check") and agents and allowed and len(activity)==len(agents) else ""}</div>
         {rows or tr("No active connections.")}</section></main>""", tr("Connect your AI")), headers=headers)
