@@ -152,7 +152,7 @@ def render(store, project, organization, available, admin, params, headers):
                    f'{"".join(versions[1:])}</details>' if len(versions)>1 else "")
         rows.append(f'<article class="drive-file"><strong>{escape(path)}</strong>{versions[0]}{history}</article>')
     side = menu(project, available, store.user, "drive", (organization.title, admin))
-    body = f"""<div class="shell">{side}<main class="container drive">
+    body = f"""<main class="container drive">
       <div class="page-heading"><h1>{tr('Drive')}</h1><small>{size_label(sum(totals.values()))} · {escape(active)}</small></div>
       {settings}
       <form class="drive-row" data-edit data-drive method="post" enctype="multipart/form-data">
@@ -168,14 +168,14 @@ def render(store, project, organization, available, admin, params, headers):
         <input type="hidden" name="project" value="{escape(project)}"><input type="hidden" name="view" value="drive">
         <input type="search" name="q" value="{escape(query)}" aria-label="{tr('Search files')}" placeholder="{tr('Search files')}">
         <button class="button secondary">{tr('Search')}</button>
-      </form>{"".join(rows) or tr("No matches")}<div class="drive-row">{" ".join(links)}</div></main></div>"""
+      </form>{"".join(rows) or tr("No matches")}<div class="drive-row">{" ".join(links)}</div></main>"""
     if active != "local":
         url = urlsplit(profiles(store.path).get(active, {}).get("endpoint", ""))
         if url.scheme in ("https", "http") and url.hostname:
             origin = f"{url.scheme}://{url.hostname}" + (f":{url.port}" if url.port else "")
             policy = headers["Content-Security-Policy"].replace("connect-src 'self'", f"connect-src 'self' {origin}")
             headers = {**headers, "Content-Security-Policy": policy}
-    return HTMLResponse(page(body, tr("Drive")), headers=headers)
+    return HTMLResponse(page(body, tr("Drive"), navigation=side), headers=headers)
 
 
 async def view(request, projects, user, available, headers):

@@ -17,6 +17,13 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 */
 (() => {
 const symbols = {
+  "Save": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\"></path><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\"></path><path d=\"M7 3v4a1 1 0 0 0 1 1h7\"></path></svg>",
+  "Quote": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"></path><path d=\"M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z\"></path></svg>",
+  "ListChecks": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 17 2 2 4-4\"></path><path d=\"m3 7 2 2 4-4\"></path><path d=\"M13 6h8\"></path><path d=\"M13 12h8\"></path><path d=\"M13 18h8\"></path></svg>",
+  "ListOrdered": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 12h11\"></path><path d=\"M10 18h11\"></path><path d=\"M10 6h11\"></path><path d=\"M4 10h2\"></path><path d=\"M4 6h1v4\"></path><path d=\"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1\"></path></svg>",
+  "Italic": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"19\" x2=\"10\" y1=\"4\" y2=\"4\"></line><line x1=\"14\" x2=\"5\" y1=\"20\" y2=\"20\"></line><line x1=\"15\" x2=\"9\" y1=\"4\" y2=\"20\"></line></svg>",
+  "Bold": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\"></path></svg>",
+  "Heading2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 12h8\"></path><path d=\"M4 18V6\"></path><path d=\"M12 18V6\"></path><path d=\"M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1\"></path></svg>",
   "Inbox": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"></polyline><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"></path></svg>",
   "CircleCheckBig": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21.801 10A10 10 0 1 1 17 3.335\"></path><path d=\"m9 11 3 3L22 4\"></path></svg>",
   "Scale": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"></path><path d=\"m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z\"></path><path d=\"M7 21h10\"></path><path d=\"M12 3v18\"></path><path d=\"M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2\"></path></svg>",
@@ -143,7 +150,7 @@ if(!rail||!main) {
   if(companyForm){
     document.body.classList.add('ws-companies');
     const choices=all('[name=key]',companyForm);
-    choices.forEach((b,i)=>{b.prepend(tile('Building2',i));b.append(icon('ChevronRight'));});
+    choices.forEach((b,i)=>{b.prepend(tile('Building2',i));b.append(icon(b.hasAttribute('aria-current')?'Check':'ChevronRight'));});
     if(choices.length>3)search(tr('Search companies','Поиск компаний'),choices,companyForm);
   }
   return;
@@ -170,14 +177,16 @@ const labels={
   team:tr('Invite people, review requests and control permissions.','Приглашайте коллег, проверяйте заявки и настраивайте права.'),
   profile:tr('Manage your account across companies.','Управляйте аккаунтом во всех компаниях.')
 };
-const navIcons={inbox:'Inbox',tasks:'CircleCheckBig',decisions:'Scale',runs:'ClipboardCheck',drive:'HardDrive',overlaps:'Layers',questions:'MessagesSquare',archive:'Archive',documents:'BookOpen',findings:'Flag',summary:'Users',events:'History',memory:'Network',connect:'Plug',team:'Zap'};
+const navIcons={inbox:'Inbox',tasks:'CircleCheckBig',decisions:'Scale',runs:'ClipboardCheck',drive:'HardDrive',overlaps:'Layers',questions:'MessagesSquare',archive:'Archive',documents:'BookOpen',findings:'Flag',summary:'Users',events:'History',memory:'Network',connect:'Plug',team:'Zap',ai:'SlidersHorizontal'};
 function header(){
-  shell.classList.add('ws');
-  const bar=node('header','ws-top'), context=one('.context',rail), company=one('.companies',rail);
-  const menuButton=button('',()=>shell.classList.toggle('ws-open'),'ws-menu');
+  const bar=one('.ws-top',shell), company=one('.companies',bar);
+  const menuButton=one('.ws-menu',bar);
+  function toggle(open){
+    shell.classList.toggle('ws-open',open);
+    menuButton.setAttribute('aria-expanded',String(open));
+  }
+  menuButton.onclick=()=>toggle(!shell.classList.contains('ws-open'));
   menuButton.append(icon('Menu'));
-  menuButton.setAttribute('aria-label',tr('Menu','Меню'));
-  bar.append(menuButton);
   for(const a of all('nav a',rail)){
     const params=new URL(a.href).searchParams;
     const key=params.get('section')||params.get('view')||a.pathname.split('/').pop();
@@ -206,26 +215,21 @@ function header(){
     input.onkeydown=e=>{if(e.key==='Enter')one('form:not([hidden]) button:not([hidden])',pop)?.click()};
     company.append(pop);
     company.ontoggle=()=>{if(company.open) input.focus()};
-    bar.append(company,icon('ChevronRight'));
+    company.after(icon('ChevronRight'));
   }
-  const projects=one('.project-picker',context);
+  const projects=one('.project-picker',bar);
   projects.prepend(icon('Folder'));
-  bar.append(projects);
-  const find=one('[data-project-search]',rail);
-  if(find){find.prepend(icon('Search'));bar.append(find)}
-  shell.insertBefore(bar,main);
-  if(!context.textContent.trim())context.remove();
+  const find=one('[data-project-search]',bar);
+  if(find)find.prepend(icon('Search'));
   const profile=one('.profile a',rail);
   profile.replaceChildren(avatar(rail.dataset.user),node('span','ws-name',rail.dataset.user));
   one('.ws-name',profile).append(node('small','',profile.title));
   if(section==='profile')profile.setAttribute('aria-current','page');
-  const ai=one('[data-page=connect]',rail);
-  if(ai)ai.before(node('small','',tr('Settings','Настройки')));
   document.addEventListener('click',e=>{
     if(company&&!company.contains(e.target))company.open=false;
-    if(!rail.contains(e.target)&&!menuButton.contains(e.target))shell.classList.remove('ws-open');
+    if(!rail.contains(e.target)&&!menuButton.contains(e.target))toggle(false);
   });
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){shell.classList.remove('ws-open');if(company)company.open=false}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){toggle(false);if(company)company.open=false}});
   const heading=one('h1',main);
   if(heading&&section!=='inbox'&&labels[section]&&!query.has('question')&&!query.has('task')&&!query.has('editor')&&!query.has('record')&&!query.has('context')){
     const intro=node('div','ws-intro');
@@ -252,7 +256,7 @@ function ribbon(){
     let waves='';
     for(let i=0;i<44;i++)waves+='<path d="M-20 '+(130-i*1.1)+' C180 '+(160-i*4.4)+' 265 '+(-110+i*7)+' 440 '+(14+i*3)+' S640 '+(150-i*5.2)+' 790 '+(-80+i*4.5)+'" stroke="#ff8b55" opacity=".8" fill="none" stroke-width="1"/>';
     wrap.innerHTML='<svg viewBox="0 0 760 112" preserveAspectRatio="none" aria-hidden="true">'+waves+'</svg>';
-    if(!one('form.writer'))wrap.append(tile('BookOpen'));
+    wrap.append(tile('BookOpen'));
   }
 }
 function library(){
@@ -305,9 +309,20 @@ function editor(){
   const counter=node('small','ws-count');
   const update=()=>{counter.textContent=(text.value.match(/\S+/g)||[]).length+tr(' words',' слов')};
   text.addEventListener('input',update);update();
+  const hints={
+    knowledge:tr('Explain how to do something. Start with the outcome…','Опишите, как выполнить задачу. Начните с результата…'),
+    process:tr('Write each step on a new line…','Каждый шаг с новой строки…'),
+    rule:tr('What rule should the team follow, and when?','Какое правило действует в команде и когда?')
+  };
+  const hint=()=>{text.placeholder=hints[form.elements.operation.value]};
+  form.addEventListener('change',hint);hint();
+  one('.doc-meta',form).prepend(avatar(rail.dataset.user));
+  for(const b of all('[data-glyph]',form))b.replaceChildren(icon(b.dataset.glyph));
+  for(const b of all('button[data-symbol]',form))b.prepend(icon(b.dataset.symbol));
+
   all('.types label',form).forEach(l=>l.prepend(icon(({knowledge:'FileText',process:'Workflow',rule:'ShieldCheck'})[one('input',l).value])));
   const previewButton=button(tr('Preview','Просмотр'),async()=>{
-    if(!preview.hidden){text.hidden=false;preview.hidden=true;previewButton.textContent=tr('Preview','Просмотр');text.focus();return}
+    if(!preview.hidden){text.hidden=false;preview.hidden=true;previewButton.textContent=tr('Preview','Просмотр');previewButton.prepend(icon('Eye'));text.focus();return}
     const fields=new FormData(form);fields.set('action','document_preview');
     previewButton.disabled=true;
     try{
@@ -318,7 +333,9 @@ function editor(){
     }catch{previewButton.textContent=tr('Retry preview','Повторить просмотр')}
     finally{previewButton.disabled=false}
   },'ws-preview-button');
-  tools.append(counter,previewButton);
+  one('.doc-meta',form).append(counter);
+  previewButton.prepend(icon('Eye'));
+  tools.append(previewButton);
   form.addEventListener('change',()=>{if(!preview.hidden)previewButton.click()});
   text.oninvalid=()=>{if(!preview.hidden)previewButton.click()};
 }
@@ -442,24 +459,36 @@ function connect(){
 }
 function team(){
   const roster=one('.roster'), members=all('.member-row[data-match]',roster);
-  const roles=new Set();
+  const groups=[
+    ['people',tr('Everyone','Все'),m=>m.dataset.role!=='agent'&&m.dataset.active==='1'],
+    ['lead',tr('Leads','Руководители'),m=>m.dataset.role==='lead'&&m.dataset.active==='1'],
+    ['worker',tr('Assignees','Исполнители'),m=>m.dataset.role==='worker'&&m.dataset.active==='1'],
+    ['viewer',tr('Viewers','Наблюдатели'),m=>m.dataset.role==='viewer'&&m.dataset.active==='1'],
+    ['agent',tr('AI clients','Клиенты ИИ'),m=>m.dataset.role==='agent'&&m.dataset.active==='1'],
+    ['disabled',tr('Disabled','Отключены'),m=>m.dataset.active==='0']
+  ].filter(([,label,test])=>members.some(test));
   members.forEach(m=>{
     const name=one('strong',m);
     name.prepend(avatar(name.textContent));
     const role=m.children[1];
     if(role.textContent.trim()){
-      roles.add(role.textContent.trim());
-      role.classList.add('ws-status',role.textContent.toLowerCase().includes('lead')?'hue2':'hue4');
+      role.textContent=role.textContent.trim();
+      role.classList.add('ws-status',({lead:'hue2',worker:'hue3',viewer:'hue4',agent:'hue1'})[m.dataset.role]||'hue4');
     }
     const last=m.lastElementChild;
     last.title=last.textContent;
     last.textContent=last.textContent.replace(/(codex|cursor|claude)-[0-9a-f]{20}/g,(_,s)=>({codex:'Codex',cursor:'Cursor',claude:'Claude Code'})[s]);
   });
   const find=one('input',roster);find.removeAttribute('data-filter');
-  let role='';
-  function apply(){members.forEach(m=>m.hidden=!!(role&&role!==m.children[1].textContent.trim())||!m.textContent.toLowerCase().includes(find.value.toLowerCase().trim()))}
+  let filter=groups[0]?.[2];
+  function apply(){
+    for(const member of members){
+      member.hidden=!filter(member)||!member.textContent.toLowerCase().includes(find.value.toLowerCase().trim());
+    }
+  }
   find.oninput=apply;
-  tabs(['',...roles].map(r=>[r||tr('Everyone','Все'),()=>{role=r;apply()}]),roster);
+  if(groups.length>1)tabs(groups.map(([,label,test])=>[label,()=>{filter=test;apply()}]),roster);
+  apply();
   const access=one('[data-page=team]');
   if(access){
     const a=node('a','button primary',tr('Invite teammate','Пригласить сотрудника'));
@@ -519,7 +548,14 @@ function profile(){
   if(ai){const a=node('a','ws-setting',ai.textContent);a.href=ai.href;a.append(icon('ChevronRight'));box.append(a)}
   card.before(box);
   const change=button(one('h1',card).textContent,()=>dialog(tr('Change password','Изменить пароль'),card),'button secondary');
-  box.append(change);
+  const security=node('section','ws-account');
+  const row=node('div','ws-security');
+  row.append(node('h2','',tr('Account security','Безопасность аккаунта')),change);
+  const logout=one('.profile form',rail).cloneNode(true);
+  const leave=one('button',logout);
+  leave.append(leave.title);
+  security.append(row,logout);
+  box.after(security);
   card.remove();
   if(one('[role=alert]',card))change.click();
 }
@@ -562,6 +598,19 @@ if(['findings','runs','questions','decisions'].includes(section)){
   const live=one('[data-live]');
   if(live)new MutationObserver(records).observe(live,{childList:true});
 }
+function providers(){
+  const panels=all('section[data-tab]',main);
+  if(panels.length>1){
+    const show=index=>panels.forEach((panel,i)=>panel.hidden=i!==index);
+    tabs(panels.map((panel,i)=>[panel.dataset.tab,()=>show(i)]),panels[0]);
+    show(0);
+  }
+  const glyphs={classification:'Layers',files:'FileText',vision:'Eye',embeddings:'Network'};
+  all('[data-operation]',main).forEach((row,i)=>{
+    one('span',row).prepend(tile(glyphs[row.dataset.operation],i));
+  });
+}
+if(section==='ai')providers();
 if(section==='drive')enhanceDrive();
 if(section==='connect')connect();
 if(section==='summary')team();
@@ -572,7 +621,7 @@ if(section==='events'){
   for(const row of all('.event-row',desk)){
     const actor=one('strong',row);actor.prepend(avatar(actor.textContent));
     const date=one('small',row);
-    const dt=new Date(date.textContent.trim().split(' · ')[0]);
+    const dt=new Date(date.textContent.trim().split(' · ')[0].trim());
     if(!isNaN(dt)){date.title=date.textContent;date.textContent=dt.toLocaleString(document.documentElement.lang,{dateStyle:'medium',timeStyle:'short'})}
   }
 }

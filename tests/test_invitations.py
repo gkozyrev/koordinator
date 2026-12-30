@@ -266,11 +266,14 @@ class Invitations(PostgresCase):
     def test_release_pages_and_document(self):
         base = f"/w/{self.key}/"
         for path in ["team", "connect?project=main", "?project=main&account=1", "?project=main&view=memory",
+                     *["?project=main&view="+name for name in
+                       ("ai", "inbox", "questions", "drive", "archive", "tasks", "search", "decisions", "overlaps")],
                      *["?project=main&view=office&section="+name for name in
                        ("documents", "summary", "events", "findings", "runs")]]:
             result = self.client.get(base+path)
             self.assertEqual(result.status_code, 200, path)
-            self.assertIn('class="rail"', result.text, path)
+            for component in ('class="shell ws"', 'class="rail"', 'class="ws-top"', 'id="project"'):
+                self.assertEqual(result.text.count(component), 1, (path, component))
         url = base+"?project=main&view=office&section=documents&editor=new"
         saved = self.client.post(url, data=dict(action="office", operation="knowledge", subject="Playbook",
                                  text="**Check** <script>unsafe()</script>", version=0, ref=0))

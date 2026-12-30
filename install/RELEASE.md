@@ -1,16 +1,19 @@
-## Koordinator 1.2.0 · Drive and AI providers
+## Koordinator 1.2.1 · Workspace and document editor
 
-This minor release adds file storage and optional model integrations. Existing attachments remain readable without a bulk conversion.
+This patch fixes inconsistent workspace layouts and restores the editor controls. Project leads can save and publish a document in one step. Existing permissions apply. Saving a draft remains available to contributors.
 
-- Upload personal files, keep versions and link files to tasks, articles or work contexts. Drive checks the source permissions for previews, search and downloads. Tasks and articles have project-wide visibility.
-- Keep new files on a local volume or configure private S3-compatible storage. See [Drive and storage](https://github.com/gkozyrev/koordinator/blob/v1.2.0/docs/STORAGE.md) for indexing, format controls, backups and optional migration of existing attachments.
-- Choose DeepSeek, Ollama or compatible endpoints for classification, file descriptions and image recognition. Configure embeddings separately. Set context restrictions and an estimated monthly budget in [AI providers](https://github.com/gkozyrev/koordinator/blob/v1.2.0/docs/AI.md). New profiles require explicit selection. Existing model settings remain active.
+- Use the shared sidebar, project switcher and search across the workspace.
+- Write in an expanded editor with Markdown controls, a live word count and preview.
+- Manage model routing, usage and context restrictions in separate AI providers tabs.
+- View people, AI clients and disabled accounts separately on the team page.
+
+There are no new database migrations or model configuration changes since 1.2.0.
 
 ## Upgrading an existing server
 
-For the unmodified Linux release installation on 0.1.0, 0.2.0, 0.2.1, 1.0.0, 1.0.1 or 1.1.0, download the attached update.sh into the original installation directory and run `sh update.sh` there. Keep the same Compose project. Allow a maintenance window. The script pulls the app image, saves credentials and configuration, stops the app for a database backup, checks the archive inventory, adds the storage volume, pins 1.2.0 and waits for health. Store a protected copy off-host.
+For the unmodified Linux release installation on 0.1.0, 0.2.0, 0.2.1, 1.0.0, 1.0.1, 1.1.0 or 1.2.0, download the attached update.sh into the original installation directory and run `sh update.sh` there. Keep the same Compose project. Allow a maintenance window. The script pulls the app image, saves credentials and configuration, stops the app for a database backup, checks the archive inventory, adds the storage volume if missing, pins 1.2.1 and waits for health. Store a protected copy off-host.
 
-For custom installations, [merge the storage mount and environment setting](https://github.com/gkozyrev/koordinator/blob/v1.2.0/START.md#update-a-release-installation) before updating the image. Include pgdata, credentials, storage and connected buckets in future backups. Verify sign-in, project access, old attachments, a new upload after restart and MCP connectivity.
+Back up storage and any connected buckets separately. For custom installations predating Drive, [merge the storage mount and environment setting](https://github.com/gkozyrev/koordinator/blob/v1.2.1/START.md#update-a-release-installation) before updating the image. Include pgdata, credentials, storage and connected buckets in future backups. Verify sign-in, project access, old attachments, a new upload after restart and MCP connectivity.
 
 Startup applies catalog migrations through 005 and project migrations through 016. If startup fails after migration, fix forward or restore the matching pre-upgrade backup and configuration before starting the previous image. Restoring a backup can lose later writes.
 

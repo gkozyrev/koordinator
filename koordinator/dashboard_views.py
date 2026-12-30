@@ -43,7 +43,13 @@ MARKDOWN = MarkdownIt("commonmark", {"html": False}, renderer_cls=DocumentRender
 MARKDOWN.enable(["table", "strikethrough"])
 
 
-def page(body, title="Koordinator", body_class=""):
+def workspace_shell(navigation, content):
+    return f'<div class="shell ws">{navigation}{content}</div>'
+
+
+def page(body, title="Koordinator", body_class="", *, navigation=""):
+    if navigation:
+        body = workspace_shell(navigation, body)
     return f"""<!doctype html>
 <html lang="{language.get()}">
 <head>
@@ -493,12 +499,11 @@ placeholder="{tr('Decision text, teammate or task')}" aria-label="{tr('Search de
     intro = "" if selected == "inbox" else f"""<div class="page-heading"><div><h1>{heading}</h1>
 {f"<p>{description}</p>" if description else ""}</div>
 {create_button if selected == "tasks" and not detail else ""}{ask_button}</div>"""
-    return page(f"""<div class="shell">{sidebar}
-<main class="container">
+    return page(f"""<main class="container">
 {intro}
 {flash}<div data-live>{content}</div>
 <footer class="page-footer"><span><i></i> {tr('Refreshes every 12 seconds')}</span><span data-updated data-fresh="{tr('Just now')}" data-offline="{tr('Offline')}"></span></footer>
-</main></div>{creation_dialog(user, members if can_assign else ()) if can_write and selected in ("tasks", "inbox") and not detail else ""}""", f"{heading} · {LABELS.get(project, project)}")
+</main>{creation_dialog(user, members if can_assign else ()) if can_write and selected in ("tasks", "inbox") and not detail else ""}""", f"{heading} · {LABELS.get(project, project)}", navigation=sidebar)
 
 
 def icon(key):
@@ -540,6 +545,7 @@ def menu(project, projects, user, selected, organization):
     primary = ("inbox", "tasks", "decisions") if organization else ("tasks", "questions", "decisions")
     nav = "".join(entry(k, tr(VIEWS[k]), view=k) for k in primary)
     extras = "".join(entry(k, tr(v), view=k) for k, v in VIEWS.items() if k not in primary and k != "inbox")
+    search = ""
     switch = ""
     if organization:
         from koordinator.office import SECTIONS
@@ -547,9 +553,11 @@ def menu(project, projects, user, selected, organization):
         switch = f'<a class="switch" href="/">{escape(title)} <span>⇄</span></a>'
         nav += entry("drive", tr("Drive"), view="drive")
         nav += entry("runs", tr(SECTIONS["runs"]), view="office", section="runs")
-        extras = f'<a data-project-search href="{link(project, view="search")}">{tr("Search project")} <small>⌘ K</small></a>' + entry("memory", tr("Work contexts"), view="memory") + extras
+        search = f'<a data-project-search href="{link(project, view="search")}">{tr("Search project")} <small>⌘ K</small></a>'
+        extras = entry("memory", tr("Work contexts"), view="memory") + extras
         extras += f'<small>{tr("Workflows and knowledge")}</small>'
         extras += "".join(entry(k, tr(v), view="office", section=k) for k, v in SECTIONS.items() if k != "runs")
+        extras += f'<small>{tr("Settings")}</small>'
         extras += f'<a href="connect?project={project}">{icon("access")}<span>{tr("Connect your AI")}</span></a>'
         extras += entry("ai", tr("AI providers"), view="ai")
         if admin:
@@ -560,15 +568,15 @@ def menu(project, projects, user, selected, organization):
 <a class="brand" href="{link(project)}"><img src="/assets/logo-light.svg" alt="Koordinator" width="145"></a>
 <nav class="primary-nav" aria-label="{tr('Workspace navigation')}">{nav}</nav>
 <details class="more"><summary>{icon("menu")}{tr('Menu')}</summary></details>
-<div class="context">{switch}
-<form class="project-picker" method="get">
-<select id="project" name="project" aria-label="{tr('Project')}">{options}</select>
-<noscript><button class="button secondary">{tr('Open')}</button></noscript></form></div>
 <div class="drawer"><nav>{extras}</nav>
 {language_picker()}
 <div class="profile"><a href="{link(project, account="1")}" title="{tr('My profile')}">{person(user)} · {tr("My profile")}</a>
 <form method="post"><button class="logout" name="action" value="logout" aria-label="{tr('Sign out')}" title="{tr('Sign out')}">{icon('logout')}</button></form></div>
-</div></aside>"""
+</div></aside>
+<header class="ws-top"><button class="ws-menu" type="button" aria-label="{tr('Menu')}" aria-expanded="false"></button>{switch}
+<form class="project-picker" method="get">
+<select id="project" name="project" aria-label="{tr('Project')}">{options}</select>
+<noscript><button class="button secondary">{tr('Open')}</button></noscript></form>{search}</header>"""
 
 
 def intersections(project, snapshot, user, can_write):

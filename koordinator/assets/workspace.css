@@ -2,7 +2,7 @@
 :root{--surface:#202125;--line:#343539;--muted:#a4a5ac;--relay:#ff713d;--link:#ff895c;--paper:#f4f3f1;--well:#191a1d;--hover:#2b2c31;--edge:1px solid var(--line);--r:13px;font-size:14px;line-height:1.5;background:var(--well)}
 body{color:var(--paper)}
 body :is(button,input,textarea,select){font-size:14px}
-body :is(input:not([type=checkbox],[type=radio]),select,textarea){background:#18191c;border:1px solid #393a40;border-radius:8px;min-height:40px;padding:9px 12px;color:var(--paper)}
+body :where(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){background:#18191c;border:1px solid #393a40;border-radius:8px;min-height:40px;padding:9px 12px;color:var(--paper)}
 body :is(input,textarea)::placeholder{color:#92939b}
 body .button,body .icon-button{min-height:36px;border-radius:7px;padding:7px 13px;font-weight:520;line-height:20px;gap:8px}
 body .button.secondary,.ws-chip{font-size:13px;background:var(--surface);border:1px solid #3c3d42;color:var(--paper)}
@@ -36,7 +36,7 @@ body p{line-height:1.65}
 .shell.ws{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:64px 1fr;font-size:14px}
 .ws .rail{grid-area:1/1/3/2;position:sticky;top:0;display:flex;flex-direction:column;background:#151619;padding:24px 14px 14px;height:100dvh;overflow:auto;z-index:5;scrollbar-width:thin}
 .ws .brand{height:auto;margin:0 10px 24px;padding:0;display:flex}
-.ws .rail .context,.ws .rail .more{display:none}
+.ws .rail .more{display:none}
 .ws .rail nav{display:grid;gap:2px}
 .ws .rail nav a,.ws .profile a{display:flex;align-items:center;justify-content:start;flex-direction:row;gap:12px;padding:8px 11px;min-height:0;font-size:14px;font-weight:400;border-radius:7px;color:#c1c2c8}
 .ws .rail nav a:hover,.ws .profile a:hover{background:var(--hover)}
@@ -68,7 +68,7 @@ body p{line-height:1.65}
 .ws-pop .companies form,.ws .companies .ws-pop form{background:none;margin:0;padding:8px;border-top:var(--edge)}
 .ws .companies .ws-pop button{color:var(--paper);border-radius:7px;font-size:14px}
 .ws-pop button:hover{background:#393a40}
-.ws-pop button .ws-icon:last-child{margin-left:auto;color:var(--link)}
+.ws-pop button .ws-icon:last-child:not(:first-child){margin-left:auto;color:var(--link)}
 .ws-pop a{margin:10px}
 .ws .container,.ws .container:has(.inbox){width:94%;grid-area:2/2;max-width:1450px;margin:0 auto;padding:34px 0 80px;height:auto;display:block}
 .ws .page-heading{gap:14px;margin:0 0 24px;flex-wrap:wrap}
@@ -80,7 +80,25 @@ body p{line-height:1.65}
 .ws .detail-grid{grid-template-columns:1.4fr 1fr}
 .ws .desk-documents>.page-heading:has(p){margin:0;order:3}
 .ws .desk-documents>.page-heading p{font-size:13px;color:var(--muted);margin:0}
-.ws .desk-documents:has(form.writer) .page-heading{padding:18px 24px;margin:0}
+.ws .desk-documents form.writer .page-heading{padding:0;margin:0 0 22px;gap:10px}
+.ws .desk-documents form.writer .page-heading a{color:var(--paper);margin-right:auto;font-weight:500}
+.ws .container:has(form.writer){padding-top:28px;max-width:1280px}
+.ws .doc-page{background:var(--surface);border:var(--edge);border-radius:var(--r);overflow:hidden}
+.ws form.writer .writing{padding:30px clamp(22px,6vw,92px)}
+.ws form.writer .types{align-items:center;gap:6px}
+.ws form.writer .types label{margin:0;position:relative}
+.ws form.writer .types input{margin:0}
+.ws .doc-meta{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:0 0 22px;flex-wrap:wrap}
+.ws .doc-meta .ws-avatar{height:26px;width:26px}
+.ws .doc-meta .ws-count{margin:0;font:inherit}
+.ws-count::before{content:'· ';margin-right:4px}
+.ws .format-tools .ws-preview-button{margin-left:auto}
+.ws form.writer .format-tools button{padding:7px 10px;font-size:13px}
+.ws form.writer .format-tools{gap:4px}
+.ws .writing .ws-preview{min-height:290px;overflow-wrap:anywhere}
+.ws form.writer .writing>p.muted{border-top:var(--edge);padding-top:14px;margin:18px 0 0}
+.ws form.writer .writing :is(input,textarea):focus{outline:none}
+.ws form.writer .writing :is(input,textarea):focus-visible{box-shadow:inset 2px 0 var(--relay);padding-left:12px}
 .ws .container:has(form.writer)>.page-heading{display:none}
 .ws-tabs{display:flex;align-items:center;gap:22px;overflow:auto;margin:0 0 7px;border-bottom:var(--edge);scrollbar-width:thin}
 .ws-tab{font-size:14px;color:var(--muted);font-weight:500;padding:11px 1px;border-bottom:2px solid transparent;white-space:nowrap}
@@ -114,10 +132,10 @@ body p{line-height:1.65}
 .reading ol{list-style:decimal-leading-zero;padding-left:28px}
 .reading ol li{padding:15px 8px;border-bottom:var(--edge)}
 .reading li::marker{font-size:12px;color:var(--muted)}
-.ws form.writer{max-width:1050px;width:100%;margin:auto}
+.ws form.writer{width:100%;background:none;border:0;margin:0;overflow:visible;padding:0}
 .ws form.writer :is(input[name=subject],textarea){background:none;border:none;padding-inline:0}
-.ws form.writer input[name=subject]{font-size:clamp(24px,3vw,36px)}
-.ws form.writer textarea{font-size:16px;line-height:1.8}
+.ws form.writer input[name=subject]{font-size:clamp(24px,3vw,36px);letter-spacing:-.7px;padding:0;margin:24px 0 10px;line-height:1.25;border-radius:0}
+.ws form.writer textarea{font-size:16px;line-height:1.8;min-height:max(290px,36vh);field-sizing:content;resize:vertical;margin:18px 0 0;padding:0;border-radius:0}
 .types input{position:absolute;opacity:0}
 .types label:focus-within{outline:2px solid var(--relay)}
 .ws .types label,.ws .format-tools button{background:none;color:var(--muted)}
@@ -128,7 +146,8 @@ body p{line-height:1.65}
 .ws .format-tools .ws-preview-button{color:var(--paper)}
 .ws .inbox{height:auto}
 .ws .queue h1,.ws .reader-head{position:static;padding:15px;min-height:0}
-.ws .reader-head{padding-inline:0;margin-bottom:18px}
+.ws .reader-head{padding:0 0 18px;margin:0 0 18px}
+.ws .reader > :not(.reader-head){max-width:none}
 .ws .reader{padding:clamp(20px,2.4vw,36px);overflow:visible}
 .ws .quiet{max-width:900px;margin:0 auto;padding:0}
 .ws .quiet .empty{padding:64px 16px;margin:24px 0}
@@ -257,7 +276,16 @@ body p{line-height:1.65}
   .ws-top .project-picker{max-width:34%}
   .ws .page-heading{align-items:flex-start}
   .ws h1{font-size:25px}
-  .ws .writer .writing{padding:18px}
+  .ws .writer .writing,.ws form.writer .writing{padding:18px}
+  .ws form.writer .page-heading .ws-status{display:none}
+  .ws .desk-documents form.writer .page-heading{gap:6px;margin-bottom:14px}
+  .ws form.writer .page-heading .button{padding:6px 9px;font-size:13px}
+  .ws form.writer .page-heading .button .ws-icon{display:none}
+  .ws form.writer .ribbon{height:68px}
+  .ws form.writer .ribbon .ws-tile{top:12px}
+  .ws form.writer .types label,.ws form.writer .format-tools button{padding:6px;font-size:12px}
+  .ws form.writer .format-tools{gap:1px}
+  .ws form.writer .types{gap:3px}
   .ws .ribbon{height:74px}
   .ws .ribbon>.ws-tile{top:14px}
   .ws .member-row div{grid-column:1/-1}
@@ -299,3 +327,89 @@ body p{line-height:1.65}
 .ws-invite .office-card h2{display:none}
 .ws-invite .office-card p{line-height:1.55;margin-bottom:20px}
 .ws-invite .office-card button{margin-top:8px}
+
+/* Shared fields and navigation */
+.ws select,.ws-modal select,.sheet-panel select{
+  appearance:none;min-height:40px;padding:8px 34px 8px 12px;border:var(--edge);
+  background-color:#191a1d;
+  background-image:linear-gradient(45deg,transparent 50%,#b5b5bc 50%),linear-gradient(135deg,#b5b5bc 50%,transparent 50%);
+  background-size:5px 5px;background-repeat:no-repeat;
+  background-position:right 17px center,right 12px center;
+  font:inherit;font-weight:400;text-overflow:ellipsis;border-radius:8px;color:var(--paper)
+}
+.ws .ws-top #project,.ws .drawer .language-picker{background-color:transparent;padding-right:28px;border:none;min-height:32px}
+.ws-top .project-picker:after{content:"⌄";pointer-events:none;margin-left:-24px}
+.ws .ws-pop .ws-find{background:var(--well);border-radius:7px;border:var(--edge);padding:7px 10px;margin:2px 2px 10px}
+.ws .ws-pop .ws-find:focus-within{border-color:var(--relay)}
+.ws .ws-find input{margin:0;outline:none}
+.ws .catalog .ws-find:focus-within{border-color:var(--relay)}
+.ws .companies .ws-pop form{border-radius:0;gap:4px}
+.ws .ws-pop button{padding-left:11px}
+.ws .ws-pop>a{font-size:13px;color:var(--muted)}
+.ws .rail .profile{flex-shrink:0}
+@media(min-width:901px) and (max-height:900px){
+  .ws .rail{padding-block:16px 8px}
+  .ws .brand{margin-bottom:14px}
+  .ws .rail nav a{padding-block:6px}
+  .ws .drawer nav>small{margin-block:10px 4px}
+  .ws .drawer nav{margin-bottom:6px}
+  .ws .profile{margin-top:5px;padding-top:4px}
+}
+@media(min-width:901px) and (max-height:745px){
+  .ws .rail nav a{padding-block:4px}
+  .ws .rail nav{gap:1px}
+}
+/* Provider settings */
+.ws .ai-settings{max-width:1080px}
+.ws .ai-settings .panel{padding:clamp(18px,2.4vw,32px);grid-template-columns:minmax(0,1fr);margin:22px 0}
+.ws .ai-settings h2{margin:0;font-size:20px;letter-spacing:-.35px}
+.ai-section-title{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.ai-setup{max-width:100%;font-size:13px}
+.ai-setup summary,.drive-policy summary{cursor:pointer;color:var(--link)}
+.ai-setup[open]{width:100%}
+.ai-setup pre{overflow:auto;background:var(--well);padding:16px;border-radius:8px}
+.ws .ai-routing .ai-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.ws .ai-grid label{margin:0;gap:8px;font-size:14px;font-weight:500;align-items:center}
+.ws .ai-grid :is(input,select){margin:0;width:100%;min-height:42px}
+.ai-policy,.ws .ai-routes label{display:grid;grid-template-columns:1fr minmax(0,1.15fr);gap:24px}
+.ws .ai-routes label{border-top:var(--edge);padding:11px 0}
+.ws .ai-routes label span{display:flex;gap:12px;align-items:center}
+.ws .ai-routes label:last-child{border-bottom:var(--edge)}
+.ws .ai-settings .ai-grid button{margin:0;justify-self:end;min-width:94px}
+.ws .ai-settings .ai-routes{margin:10px 0}
+.ws .ai-contexts .ai-grid{grid-template-columns:1fr auto;border-top:var(--edge);padding-top:14px}
+.ws .ai-settings .markdown-table{overflow:auto}
+.ws .ai-settings th,.ws .ai-settings td{white-space:nowrap;padding:12px}
+.ws .drive-policy[open]{padding:18px;margin-bottom:22px;background:var(--surface);border:var(--edge);border-radius:var(--r);overflow:auto}
+.ws .drive-info{gap:10px;align-items:center;min-width:0}
+.ws .drive-info small{flex:1 1 50%;line-height:1.6}
+.ws .drive-info p{margin:0}
+.ws .drive-version>.drive-info details{flex-basis:auto;width:auto}
+.ws .drive-version>.drive-info details[open]{flex-basis:100%}
+@media(max-width:760px){
+  .ai-policy,.ws .ai-routes label,.ws .ai-contexts .ai-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ws .ai-routes .ws-tile{width:28px;height:28px}
+}
+.ws .ws-security{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:18px;border-bottom:var(--edge)}
+.ws .ws-security .button,.ws .ws-security h2{margin:0}
+.ws .ws-security h2{font-size:17px}
+.ws .ws-account .logout{display:flex;gap:10px;width:auto;margin-top:12px}
+.ws-companies form [name=key]{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.ws-companies form [name=key] small{display:block;color:var(--muted);font-weight:400;margin:4px 0 0}
+.ws-companies [aria-current]>.ws-icon{color:#85daba}
+.ws .desk-events>input{width:min(100%,440px)}
+.ws .event-row small{overflow-wrap:anywhere}
+.ws .table-scroll select,.ws .filters select{min-width:0}
+.ws .ws-record-body .office-form button{justify-self:end}
+.ws .ws-record-body .office-form label{margin:0}
+.ws .drive .drive-info>small:nth-of-type(2){flex:0 0 auto;background:var(--hover);padding:3px 8px;border-radius:5px}
+.ws .drive-version>.drive-info{font-size:13px;border-top:var(--edge);padding-top:10px}
+.ws .drive-version>.drive-info>p{order:4}
+.ws .drive-version>.drive-info>small:first-child{overflow-wrap:anywhere}
+.ws .main-search .office-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.ws .main-search .catalog:empty{display:none}
+@media(min-width:901px) and (max-height:800px){
+  .ws .ai-settings{padding-top:22px}
+  .ws .ai-settings .panel{padding:22px 26px;gap:10px;margin-top:16px}
+  .ws .ai-settings .page-heading{margin-bottom:14px}
+}

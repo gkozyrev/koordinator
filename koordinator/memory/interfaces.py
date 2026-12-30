@@ -245,8 +245,8 @@ def view(store, project, title, submitted, headers, projects, admin, params, org
     nav = "".join(f"""<a href="{url(project,group=k)}" {"aria-current=page" if group==k else ""}>
                     {tr(k)}</a>""" for k in GROUPS)
     sidebar = menu(project, projects, store.user, "memory", (title, admin))
-    return HTMLResponse(page(f"""<div class="shell">{sidebar}<main class="container memory">
+    return HTMLResponse(page(f"""<main class="container memory">
         <div class="page-heading"><h1>{heading}</h1><nav class="tabs">{nav}</nav></div>
         {message}{content}<section class="panel office-card memory-options">
         {section("More actions", f'<div class="office-grid">{tools}</div>', group != "Materials")}
-        </section></main></div>""", heading), status, headers=headers)
+        </section></main>""", heading, navigation=sidebar), status, headers=headers)

@@ -15,7 +15,7 @@ from starlette.routing import Route
 
 from koordinator.i18n import localized, tr
 from koordinator.dashboard import HEADERS, dashboard, dashboard_asset, login_page, setup_page
-from koordinator.dashboard_views import menu, page
+from koordinator.dashboard_views import menu, page, workspace_shell
 from koordinator.server import create_app
 
 
@@ -129,13 +129,19 @@ def portal(directory, port, *, setup=None):
                     return redirect("/", sid)
             if not session:
                 return setup_page() if can_setup else login_page()
-            buttons = "".join(
-                f'<button name="key" class="button primary" value="{k}">{escape(directory.orgs[k].title)}</button>'
-                for k in directory.memberships(session["name"]))
+            choices = []
+            for key, alias in directory.memberships(session["name"]).items():
+                organization = directory.orgs[key]
+                projects = " · ".join(escape(name) for name in organization.visible(alias))
+                current = ' aria-current="true"' if key == session.get("active") else ""
+                choices.append(f'<button name="key" class="button secondary" value="{key}"{current}>'
+                               f'<span>{escape(organization.title)}<small>{projects}</small></span></button>')
+            buttons = "".join(choices)
             return HTMLResponse(page(f"""
                 <main class="login"><aside class="login-brand"><span class="brand-icon" aria-hidden="true"></span><strong>Koordinator</strong>
                 <p>{tr('Save changes before switching. Other tabs will lose access.')}</p></aside>
                 <section class="login-card"><h1>{tr('My organizations')}</h1>
+                <p class="muted">{tr('Save changes before switching. Other tabs will lose access.')}</p>
                 <form method="post"><input type="hidden" name="action" value="switch">
                 {buttons or tr('No organizations available')}</form>
                 <form method="post"><button class="button" name="action" value="logout">{tr('Sign out')}</button></form>
@@ -161,7 +167,10 @@ def portal(directory, port, *, setup=None):
                 side = menu(current, available, alias, section, (org.title, request.scope["org_admin"]))
                 side = side.replace('href="/?', 'href="./?').replace('class="project-picker"', 'action="./" class="project-picker"')
                 side = side.replace('<form method="post"><button class="logout"', '<form action="/" method="post"><button class="logout"')
-                html = html.replace('<body class="">', '<body class=""><div class="shell">'+side, 1).replace('</body>', '</div></body>')
+                before, start, rest = html.partition('<body class="">')
+                content, end, after = rest.rpartition('</body>')
+                if start and end:
+                    html = before + start + workspace_shell(side, content) + end + after
             else:
                 html = html.replace('href="/?', 'href="?')
             switch = f'<a class="switch" href="/">{escape(org.title)} <span>⇄</span></a>'

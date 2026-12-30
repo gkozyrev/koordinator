@@ -41,7 +41,8 @@ def office(store, project, title, submitted, params, headers, projects, admin):
     if submitted:
         try:
             result = store.apply(submitted["operation"], submitted["subject"], submitted.get("text", ""),
-                        int(submitted["version"]), int(submitted.get("previous") or submitted["ref"]))
+                        int(submitted["version"]), int(submitted.get("previous") or submitted["ref"]),
+                        publish=submitted.get("publish") == "yes")
             if submitted.get("inbox") and submitted["operation"] in ("approve", "return"):
                 return RedirectResponse(f"?project={project}&view=inbox", 303, headers=headers)
             destination = base.replace("&amp;", "&") + section
@@ -65,7 +66,7 @@ def office(store, project, title, submitted, params, headers, projects, admin):
     docs = data["documents"]
     if section == "documents":
         from koordinator.library_view import library
-        cards.append(library(project, docs, params, lead, write, submitted, error))
+        cards.append(library(project, docs, params, lead, write, submitted, error, store.user))
     elif section == "runs":
         if lead:
             seen = set()
@@ -144,7 +145,7 @@ def office(store, project, title, submitted, params, headers, projects, admin):
             owned = [t for t in tasks if t["owner"] == login]
             links = "".join(f'<a href="?project={project}&amp;task={e(t["id"])}">{e(t["summary"])}</a>' for t in owned)
             agents = ", ".join(e(a["login"]) for a in members if a.get("sponsor")==login and a["active"])
-            rows.append(f"""<div class="member-row" data-match><strong>{e(login)}</strong>
+            rows.append(f"""<div class="member-row" data-match data-role="{e(m['role'])}" data-active="{int(m['active'])}"><strong>{e(login)}</strong>
                 <span>{e(tr(m['role']))} {'' if m['active'] else tr('Disabled')}</span>
                 <div>{links or '—'}</div><small>{agents or e(m.get('sponsor') or '—')}</small></div>""")
         cards.append(f"""<section class="roster"><input data-filter type="search" placeholder="{tr('Search teammates')}">
@@ -167,10 +168,9 @@ def office(store, project, title, submitted, params, headers, projects, admin):
               {f'<details><summary>{tr("Details")}</summary><pre>{note}</pre></details>' if note else ""}</article>""")
     content = "".join(cards) or f'<p>{tr('No entries yet. Create workflows in the knowledge base.')}</p>'
     sidebar = menu(project, projects, store.user, section, (title, admin))
-    return HTMLResponse(page(f"""<div class="shell">{sidebar}
-        <main class="container"><div class="page-heading"><h1>{tr(SECTIONS[section])}</h1></div>
+    return HTMLResponse(page(f"""<main class="container"><div class="page-heading"><h1>{tr(SECTIONS[section])}</h1></div>
         {f'<p class="flash failure">{error}</p>' if error else ''}
-        <div class="desk desk-{section}">{content}</div></main></div>""", tr(SECTIONS[section])),
+        <div class="desk desk-{section}">{content}</div></main>""", tr(SECTIONS[section]), navigation=sidebar),
         status_code=422 if error else 200, headers=headers)
 
 

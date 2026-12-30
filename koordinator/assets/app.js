@@ -177,6 +177,7 @@ document.addEventListener('click', event => {
   const suffix = mark.startsWith('*') ? mark : '';
   text.setRangeText(mark + text.value.slice(start, end) + suffix, start, end);
   text.setSelectionRange(start + mark.length, end + mark.length);
+  text.dispatchEvent(new Event('input',{bubbles:true}));
   text.focus();
 });
 function sidePanel(details) {

@@ -221,7 +221,15 @@ class SessionStore(Store):
                 "members": self.memberships(db) if lead else [],
             }
 
-    def apply(self, action, subject, text="", version=0, ref=0):
+    def _publish(self, db, document, lead):
+        require(lead)
+        updated = db.execute("""UPDATE document SET approved_by=? WHERE id=? AND approved_by IS NULL
+            AND NOT EXISTS (SELECT 1 FROM document newer WHERE newer.kind=document.kind
+            AND newer.title=document.title AND newer.version>document.version AND newer.approved_by IS NOT NULL)""",
+            (self.user, document)).rowcount
+        require(updated, tr('Version unavailable'))
+
+    def apply(self, action, subject, text="", version=0, ref=0, *, publish=False):
         user = self.user
         subject, text = subject.strip(), text.strip()
         require(0 < len(subject) <= 160 and len(text) <= 8000, tr('Check field lengths'))
@@ -247,12 +255,8 @@ class SessionStore(Store):
                             tr('Unknown finding'))
                     db.execute("INSERT INTO origin_finding VALUES(?,?)", (record, ref))
             elif action == "publish":
-                require(lead)
-                record = db.execute("""UPDATE document SET approved_by=? WHERE id=? AND approved_by IS NULL
-                    AND NOT EXISTS (SELECT 1 FROM document newer WHERE newer.kind=document.kind
-                    AND newer.title=document.title AND newer.version>document.version AND newer.approved_by IS NOT NULL)""",
-                                    (user, subject)).rowcount
-                require(record, tr('Version unavailable'))
+                self._publish(db, subject, lead)
+                record = 1
             elif action in ("start", "submit", "approve", "return", "report", "transfer"):
                 task = self.task(db, subject)
                 owner = task["owner"] == user
@@ -311,6 +315,9 @@ class SessionStore(Store):
             else:
                 raise CoordinationError(tr('Unknown action'))
             event(db, user, action, str(int(subject)) if action in ("correct", "verify") else subject, text or str(ref or record))
+            if publish and action in ("process", "rule", "knowledge"):
+                self._publish(db, record, lead)
+                event(db, user, "publish", str(record), "1")
             return {"action": action, "result": record}
 
 

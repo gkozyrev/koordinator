@@ -72,7 +72,7 @@ def controls(db, current):
         value = gateway.selected(current["routes"], active, op)
         if value not in choices:
             choices[value] = value + " · " + tr("Unavailable")
-        options.append(f'<label>{tr(label)}{select(op, choices, value)}</label>')
+        options.append(f'<label data-operation="{op}"><span>{tr(label)}</span>{select(op, choices, value)}</label>')
     notice = "" if active else f'<p>{tr("No profiles configured. Set KOORDINATOR_PROVIDERS on the server.")}</p>'
     org, project = db.execute("SELECT org,project FROM binding").fetchone()
     example = {org: {project: {"ai": {
@@ -80,18 +80,22 @@ def controls(db, current):
                   "operations": ["classification", "files", "vision"]},
         "local": {"provider": "ollama", "model": "YOUR_LOCAL_MODEL", "operations": ["files", "classification"]}
     }}}}
-    notice += f"""<details><summary>{tr('Set up DeepSeek or Ollama')}</summary>
+    setup = f"""<details class="ai-setup"><summary>{tr('Set up DeepSeek or Ollama')}</summary>
         <p>{tr('Merge these profiles into the private KOORDINATOR_PROVIDERS file. Keep only the profiles you use.')}</p>
         <pre>{escape(json.dumps(example, indent=2))}</pre></details>"""
     budget = current["monthly_usd"]
-    return f"""<section class="panel"><h2>{tr("Project routing")}</h2>{notice}
+    return f"""<section class="panel ai-routing" data-tab="{tr("Models")}">
+        <div class="ai-section-title"><h2>{tr("Project routing")}</h2>{setup}</div>{notice}
         <form method="post" class="ai-grid" data-edit>
-        <label>{tr("Project policy")}{select("mode", {k: tr(v) for k,v in MODES.items()},current["mode"])}</label>
-        <label>{tr("Monthly budget in USD")}<input type="number" step="any" min="0" name="budget"
-        placeholder="{tr('Unlimited')}" value="{'' if budget is None else budget}"></label>
-        {"".join(options)}<button class="button primary" name="action" value="ai_routes">{tr("Save")}</button></form>
-        <small>{tr("A budget requires configured rates. Local only permits loopback endpoints.")}</small></section>
-        <section class="panel"><h2>{tr("Usage this month (UTC)")}</h2>{usage(db)}</section>"""
+        <div class="ai-policy">
+          <label>{tr("Project policy")}{select("mode", {k: tr(v) for k,v in MODES.items()},current["mode"])}</label>
+          <label>{tr("Monthly budget in USD")}<input type="number" step="any" min="0" name="budget"
+            placeholder="{tr('Unlimited')}" value="{'' if budget is None else budget}"></label>
+        </div>
+        <small>{tr("A budget requires configured rates. Local only permits loopback endpoints.")}</small>
+        <div class="ai-routes">{"".join(options)}</div>
+        <button class="button primary" name="action" value="ai_routes">{tr("Save")}</button></form></section>
+        <section class="panel" data-tab="{tr('Usage')}"><h2>{tr("Usage this month (UTC)")}</h2>{usage(db)}</section>"""
 
 
 def view(store, project, org, available, admin, form, headers):
@@ -116,9 +120,9 @@ def view(store, project, org, available, admin, form, headers):
                     <label>{escape(item['title'])}{select("mode",choices,modes.get(key,"inherit"))}</label>
                     <button class="button secondary" name="action" value="ai_context">{tr('Save')}</button></form>""")
         if controls_html:
-            body += f"""<section class="panel"><h2>{tr('My work contexts')}</h2>
+            body += f"""<section class="panel ai-contexts" data-tab="{tr('Work contexts')}"><h2>{tr('My work contexts')}</h2>
                 <p>{tr('A context can further restrict project settings.')}</p>{"".join(controls_html)}</section>"""
     title = tr("AI providers")
     sidebar = menu(project, available, store.user, "ai", (org.title, admin))
-    return HTMLResponse(page(f"""<div class="shell">{sidebar}<main class="container ai-settings">
-        <div class="page-heading"><h1>{title}</h1></div>{body}</main></div>""", title), headers=headers)
+    return HTMLResponse(page(f"""<main class="container ai-settings">
+        <div class="page-heading"><h1>{title}</h1></div>{body}</main>""", title, navigation=sidebar), headers=headers)

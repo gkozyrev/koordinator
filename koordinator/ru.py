@@ -1,6 +1,15 @@
 """Russian UI strings keyed by English source text."""
 
 MESSAGES = {
+    "Usage": "Расходы",
+    "Models": "Модели",
+    "Quote": "Цитата",
+    "Numbered list": "Нумерованный список",
+    "Italic": "Курсив",
+    "Bold": "Жирный",
+    "Heading": "Заголовок",
+    "Untitled document": "Новый документ",
+    "Settings": "Настройки",
     "Set up DeepSeek or Ollama": "Настроить DeepSeek или Ollama",
     "Merge these profiles into the private KOORDINATOR_PROVIDERS file. Keep only the profiles you use.": "Добавьте нужные профили в закрытый файл KOORDINATOR_PROVIDERS. Замените примеры на свои значения только на сервере.",
     "AI providers": "Провайдеры ИИ",

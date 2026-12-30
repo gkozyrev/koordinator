@@ -33,6 +33,13 @@ class Teams(PostgresCase):
         self.lead = self.db.bind("lead")
         self.worker.claim("worker", "one", DETAILS)
 
+    def test_publish_from_editor_is_atomic_and_requires_manage(self):
+        with self.assertRaises(CoordinationError):
+            self.worker.apply("knowledge", "Welcome", "Draft", publish=True)
+        self.assertFalse(self.lead.overview()["documents"])
+        self.lead.apply("knowledge", "Welcome", "Ready", publish=True)
+        self.assertEqual(self.lead.overview()["documents"][0]["approved_by"], "lead")
+
     def test_inbox_follows_the_next_participant(self):
         viewer = self.db.bind("viewer")
         question = self.worker.ask("worker", "one", None, "api", "ok?", recipient="lead")["question"]

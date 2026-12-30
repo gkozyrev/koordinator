@@ -5,8 +5,8 @@ from koordinator.dashboard_views import MARKDOWN, hidden, link
 from koordinator.i18n import tr
 
 
-def library(project, docs, params, lead, write, submitted, error):
-    kinds = {"knowledge": tr("Guide"), "rule": tr("Policy"), "process": tr("Workflow")}
+def library(project, docs, params, lead, write, submitted, error, user):
+    kinds = {"knowledge": tr("Guide"), "process": tr("Workflow"), "rule": tr("Policy")}
     available = [k for k in kinds if lead or k != "process"]
 
     def url(**fields):
@@ -25,17 +25,28 @@ def library(project, docs, params, lead, write, submitted, error):
         kind = edit["kind"] if edit else fields.get("operation", "knowledge")
         choices = "".join(f'<label><input type="radio" name="operation" value="{k}" {"checked" if kind == k else ""}>{kinds[k]}</label>'
                           for k in available if not edit or k == kind)
+        marks = [("Heading2", "## ", "Heading"), ("Bold", "**", "Bold"), ("Italic", "*", "Italic"),
+                 ("List", "- ", "List"), ("ListOrdered", "1. ", "Numbered list"),
+                 ("ListChecks", "- [ ] ", "Checklist"), ("Quote", "> ", "Quote")]
+        toolbar = "".join(f'<button type="button" data-mark="{mark}" data-glyph="{glyph}" '
+                          f'aria-label="{tr(label)}" title="{tr(label)}">{tr(label)}</button>'
+                          for glyph, mark, label in marks)
+        publish = (f'<button class="button primary" name="publish" value="yes" data-symbol="Check">'
+                   f'{tr("Publish")}</button>') if lead else ""
         return f"""<form method="post" class="writer" data-edit>
             {hidden('action', 'office')}{hidden('version', edit['version'] if edit else 0)}{hidden('ref', 0)}
             <div class="page-heading"><a href="{url()}">← {tr('Knowledge base')}</a>
-            <button class="button primary">{tr('Save draft')}</button></div>
-            <div class="ribbon"></div><div class="writing"><div class="types">{choices}</div>
-            <input name="subject" required aria-label="{tr('Title')}" placeholder="{tr('Title')}" value="{e(title)}" maxlength="160" {'readonly' if edit else ''}>
-            <p class="muted">{tr("Project documents are visible to project members. Use Work contexts for private materials.")}</p>
+            <span class="ws-status hue3">{tr("Draft")}</span>
+            <button class="button {"secondary" if lead else "primary"}" data-symbol="Save">{tr('Save draft')}</button>
+            {publish}</div>
+            <div class="doc-page"><div class="ribbon"></div><div class="writing"><div class="types">{choices}</div>
+            <input name="subject" required aria-label="{tr('Title')}" placeholder="{tr('Untitled document')}" value="{e(title)}" maxlength="160" {'readonly' if edit else ''}>
+            <div class="doc-meta">{e(user)} · {e(project)}</div>
             <p class="steps-help">{tr('One step per line')}</p>
-            <div class="format-tools"><button type="button" data-mark="## ">H2</button><button type="button" data-mark="**"><b>B</b></button>
-            <button type="button" data-mark="*"><i>I</i></button><button type="button" data-mark="- ">• {tr('List')}</button></div>
-            <textarea name="text" required maxlength="8000" aria-label="{tr('Content')}" placeholder="{tr('Content')}">{e(content)}</textarea></div></form>"""
+            <div class="format-tools">{toolbar}</div>
+            <textarea name="text" required maxlength="8000" aria-label="{tr('Content')}" placeholder="{tr('Content')}">{e(content)}</textarea>
+            <p class="muted">{tr("Project documents are visible to project members. Use Work contexts for private materials.")}</p>
+            </div></div></form>"""
 
     new = f'<a class="button primary" href="{url(editor="new")}">+ {tr("New document")}</a>' if write else ""
     tools = f"""<div class="page-heading"><p class="muted">{tr('Project documents are visible to project members. Use Work contexts for private materials.')}</p>{new}</div>"""
@@ -100,9 +111,9 @@ def search_page(store, project, projects, org, query):
             results.append(f'<a href="{link(project, view="memory", record=row["resource"])}"><small>{tr("Work contexts")}</small>'
                            f'<strong>{e(row["title"])}</strong>{e(row["body"][:180])}</a>')
     sidebar = menu(project, projects, store.user, "search", org)
-    return page(f"""<div class="shell">{sidebar}<main class="container">
+    return page(f"""<main class="container main-search">
         <h1>{tr("Search project")} · {e(project)}</h1>
         <form class="office-form" method="post">{hidden("action","search")}
         <input type="search" name="query" aria-label="{tr('Search project')}" autofocus required maxlength="160" value="{e(query)}">
         <button class="button primary">{tr("Search")}</button></form>
-        <section class="catalog">{"".join(results) or (tr('No matches') if query else '')}</section></main></div>""", tr("Search project"))
+        <section class="catalog">{"".join(results) or (tr('No matches') if query else '')}</section></main>""", tr("Search project"), navigation=sidebar)
