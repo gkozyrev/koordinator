@@ -147,9 +147,10 @@ async def dashboard(request: Request, projects, passwords, public_origins, publi
             return Response(MARKDOWN.render(content), media_type="text/plain", headers={**HEADERS, "X-Document-Preview": "1"})
         if identity and params.get("view") == "search" and (form is None or form.get("action") == "search"):
             from koordinator.library_view import search_page
-            query = (form or {}).get("query", "")
-            return HTMLResponse(search_page(store, project, available, (projects.title, request.scope.get("org_admin")),
-                                            query if isinstance(query, str) else ""), headers=HEADERS)
+            from anyio import to_thread
+            html = await to_thread.run_sync(search_page, store, project, available,
+                                            (projects.title, request.scope.get("org_admin")), form or {})
+            return HTMLResponse(html, headers=HEADERS)
         if identity and (params.get("view") == "memory" or (form and form.get("action") == "memory")):
             from koordinator.memory.interfaces import view
             return view(store, project, projects.title, form, HEADERS, available, request.scope.get("org_admin"), params, projects)

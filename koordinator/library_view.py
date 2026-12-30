@@ -73,47 +73,81 @@ def library(project, docs, params, lead, write, submitted, error, user):
         <div class="reading">{content}</div></div></article></div>"""
 
 
-def search_page(store, project, projects, org, query):
-    """Search only the active project, using the same authorization as each reader."""
+def search_page(store, project, projects, org, form):
+    from koordinator import ai_gateway
     from koordinator.dashboard_views import menu, page
-    from koordinator.memory.commands import execute
+    from koordinator.project_search import SOURCES, search
+    from koordinator.store import CoordinationError
+
+    query = form.get("query", "")
+    query = query[:160].replace("\0", "").strip() if isinstance(query, str) else ""
+    sources = {"": "All sources", **SOURCES}
+    if "files" not in store.permissions():
+        sources.pop("file")
+    source = form.get("source", "")
+    if not isinstance(source, str) or source not in sources:
+        source = ""
+    options = "".join(f'<option value="{key}" {"selected" if key == source else ""}>{tr(label)}</option>'
+                      for key, label in sources.items())
+    raw = str(form.get("offset", ""))
+    offset = int(raw) if raw.isdecimal() and len(raw) <= 9 else 0
+    smart = form.get("smart") == "1"
+    try:
+        with store.connection() as db:
+            profile = ai_gateway.resolve(db, "search")
+        model = e(profile["model"])
+        control = f"""<label class="query-ai"><input name="smart" type="checkbox" value="1" {"checked" if smart else ""}>
+            {tr('Expand with AI')} · {model} <small>{tr('Only your query is sent to the model.')}</small></label>"""
+    except (CoordinationError, ValueError, TypeError):
+        control = ""
 
     results = []
-    query = query[:160].strip()
+    notice = ""
+    navigation = ""
     if query:
-        def match(label, title, body="", **target):
-            if query.casefold() in (title+" "+body).casefold():
-                results.append(f'<a href="{link(project, **target)}"><small>{tr(label)}</small><strong>{e(title)}</strong></a>')
-
-        snapshot = store.snapshot(store.user)
-        for task in snapshot["tasks"]:
-            match("Tasks", task["id"]+" · "+task["summary"], task=task["id"])
-        for row in snapshot["questions"] + store.decisions():
-            match("Decisions" if row["decision"] else "Questions", row["message"],
-                  row["decision"] or row["reply"] or "", question=row["id"])
-        data = store.overview()
-        for row in data["documents"]:
-            match("Knowledge base", row["title"], row["body"], view="office", section="documents", doc=row["id"])
-        for row in data["findings"]:
-            match("Findings", row["issue"], view="office", section="findings")
-        if "files" in store.permissions():
-            from koordinator.drive import catalog
-            files, _, _ = catalog(store, query)
-            seen = set()
-            for file in files:
-                group = (file["origin"], file["path"])
-                if group in seen:
-                    continue
-                seen.add(group)
-                results.append(f'<a href="{link(project, view="drive", q=query)}"><small>{tr("Drive")} · '
-                               f'{e(file["source"])}</small><strong>{e(file["path"])}</strong></a>')
-        for row in execute(store, "search", {"query": query})["items"]:
-            results.append(f'<a href="{link(project, view="memory", record=row["resource"])}"><small>{tr("Work contexts")}</small>'
-                           f'<strong>{e(row["title"])}</strong>{e(row["body"][:180])}</a>')
+        reuse = None
+        if raw and form.get("original") == query and form.get("original_source") == source:
+            reuse = [form.get(f"alternative{i}") for i in range(4)]
+        else:
+            offset = 0
+        response = search(store, query, source=source, smart=smart, offset=offset, reuse=reuse)
+        navigation = hidden("original", query) + hidden("original_source", source)
+        navigation += "".join(hidden(f"alternative{i}", term) for i, term in enumerate(response["alternatives"]))
+        if response["fallback"]:
+            notice = tr("AI expansion unavailable. Showing local matches.")
+        elif response["alternatives"]:
+            notice = tr("Also searched for") + " · " + e(" · ".join(response["alternatives"]))
+        for hit in response["items"]:
+            key, kind = hit["key"], hit["kind"]
+            target = {
+                "task": dict(task=key), "question": dict(question=key), "decision": dict(question=key),
+                "document": dict(view="office", section="documents", doc=key),
+                "finding": dict(view="office", section="findings"),
+                "file": dict(view="drive", focus=key), "memory": dict(view="memory", record=key),
+            }[kind]
+            href = link(project, **target)
+            if kind == "finding":
+                href += "#finding-" + key
+            label = tr(SOURCES[kind])
+            if kind in ("file", "document", "memory"):
+                label += f' · v{hit["version"]}'
+            if hit["related"]:
+                label += " · " + tr("Related")
+            results.append(f"""<a href="{href}"><small>{label}</small>
+                <strong>{e(hit["title"])}</strong><span>{e(hit["excerpt"])}</span></a>""")
+        if not results:
+            results.append(empty(tr("No matches"), tr("Try changing the search or filters."), "search"))
+        for pos, label in ((offset-25, "Previous"), (response["next"], "Next")):
+            if pos is not None and pos >= 0:
+                navigation += f'<button type="submit" class="button secondary" name="offset" value="{pos}">{tr(label)}</button>'
     sidebar = menu(project, projects, store.user, "search", org)
     return page(f"""<main class="container main-search">
         <h1>{tr("Search project")} · {e(project)}</h1>
-        <form class="office-form" method="post">{hidden("action","search")}
-        <input type="search" name="query" aria-label="{tr('Search project')}" autofocus required maxlength="160" value="{e(query)}">
-        <button class="button primary">{tr("Search")}</button></form>
-        <section class="catalog">{"".join(results) or (tr('No matches') if query else '')}</section></main>""", tr("Search project"), navigation=sidebar)
+        <p class="muted">{tr("Search by title, content or tag. Results follow your access permissions.")}</p>
+        <form method="post">{hidden("action","search")}
+        <div class="query-bar"><input type="search" name="query" aria-label="{tr('Search project')}" autofocus required maxlength="160" value="{e(query)}">
+        <select name="source" aria-label="{tr('All sources')}">{options}</select>
+        <button class="button primary">{tr("Search")}</button></div>{control}
+        <p class="muted" role="status">{notice}</p>
+        <section class="query-results">{"".join(results)}</section>
+        <div class="form-actions">{navigation}</div></form></main>""", tr("Search project"), navigation=sidebar)

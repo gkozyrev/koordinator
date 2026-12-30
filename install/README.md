@@ -1,12 +1,12 @@
 # Deploy a private team workspace
 
-[Русский](TEAM_RU.md) · [Release v1.2.4](https://github.com/gkozyrev/koordinator/releases/tag/v1.2.4) · [Security](../SECURITY.md)
+[Русский](TEAM_RU.md) · [Release v1.2.5](https://github.com/gkozyrev/koordinator/releases/tag/v1.2.5) · [Security](../SECURITY.md)
 
 This is the self-hosted edition. Use one trusted Linux server (AMD64 or ARM64) with Docker Compose 2.23.1+, curl, sha256sum and port 8877 available on loopback. The server needs access to GitHub, GHCR and Docker Hub. Use a [public HTTPS origin](../START.md#first-sign-in) for the team. No public registration, external database or AI provider key is needed.
 
 ## 1. Operator — install once
 
-Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.2.4 release file only.
+Start in an empty private directory outside the checkout and web root. For an existing installation, keep the same directory, Compose project and volumes. Do not initialize a second stack. This helper targets the unmodified v1.2.5 release file only.
 
 Download [koordinator.sh](https://raw.githubusercontent.com/gkozyrev/koordinator/main/install/koordinator.sh) or copy it from this folder. Review it and run:
 
@@ -24,7 +24,7 @@ In a private terminal on the server, from the installation directory, run `docke
 
 ## 3. Operator — issue individual access
 
-Version 1.2.4 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Organization settings**. Use the helper below for v0.1.0 or a separate AI credential.
+Version 1.2.5 supports [personal invitations and shared join links](../docs/INVITATIONS.md) under **Organization settings**. Use the helper below for v0.1.0 or a separate AI credential.
 
 In the same server directory, replace sam with a new teammate login or the owner's existing login. Use a separate invitation for each person.
 
@@ -40,7 +40,7 @@ The helper creates a worker in main for a new login. Existing active members wit
 
 ## 5. Verify before real work
 
-- Ask the client to call project_overview for main. Expect read and write. Agents cannot read attachments, assign tasks or approve reviews.
+- Ask the client to call project_overview for main. Default keys can read, write and attach files to their own tasks. Choose [key permissions](../docs/STORAGE.md#mcp-key-permissions) for download, assignment and workflow management. Reviews require human approval.
 - Have the first agent create a sample task. Have a second teammate find it in the browser, ask the agent a question using its **agent login**, and check the reply and recorded decision. Reopen the workspace and confirm the decision persists.
 - Copy the [project instructions](../README.md#set-the-rules-once) into the intended project only. Scheduling requires a connected AI client with recurring tasks. Koordinator does not run an AI model or continuously read chats.
 - Check browser access independently. Keep credentials, private chats and unrelated projects out of shared tasks.

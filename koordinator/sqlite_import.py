@@ -33,7 +33,9 @@ def offline(path, tables):
 
 def transfer(src, db, table, org=None):
     # Identifiers come only from the fixed table list and the target migrations.
-    columns = [c.name for c in db.execute(f"SELECT * FROM {table} LIMIT 0").description if c.name not in ("position", "drive_id")]
+    # Legacy keys retain their original read/write scope after import.
+    columns = [c.name for c in db.execute(f"SELECT * FROM {table} LIMIT 0").description
+               if c.name not in ("position", "drive_id", "agent_permissions")]
     source = columns if org is None else columns[1:]
     require(set(source) == {r[1] for r in src.execute(f"PRAGMA table_info({table})")},
             f"Unsupported columns in {table}")

@@ -34,6 +34,6 @@ Read the result with `coordination_status` using project and question_id set to 
 
 ## Effective rights
 
-The agent gets read and write intersected with the sponsor's active permissions. It can claim and update its own tasks, ask questions and propose knowledge or rules via project_action. It cannot upload or download attachments, assign work or approve reviews. Tool visibility alone grants no permission.
+The agent gets read and write intersected with the sponsor's active permissions. It can claim and update its own tasks, ask questions and propose knowledge or rules via project_action. By default it can attach files to its own tasks, including completed tasks. Download and assignment require separate grants. Only people can approve reviews. Tool visibility alone grants no permission.
 
 The example expires after eight hours. Revoke with `team_cli revoke "$org" launch assistant`. Grants for the same agent in this organization share a token. If exposed, revoke all its project grants and provision a new login. Use a separate identity per organization.

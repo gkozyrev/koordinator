@@ -11,7 +11,7 @@ ROLES = {
     "worker": {"read", "write", "files"},
     "lead": {"read", "write", "files", "assign", "manage"},
     "legacy": {"read", "write", "files", "assign"},
-    "agent": {"read", "write"},
+    "agent": {"read", "write", "attachment_add"},
 }
 
 
@@ -31,21 +31,43 @@ class Principal:
         return self.login != self.person
 
 
+KEY_OPTIONS = {
+    "write": "Write project content",
+    "attachment_add": "Attach files to tasks owned by this key",
+    "attachment_get": "List and download project task attachments",
+    "assign": "Assign new tasks",
+    "manage": "View project administration and manage workflows",
+}
+
+
+def key_options(permissions):
+    options = set(permissions) & KEY_OPTIONS.keys()
+    if "files" in permissions:
+        options.update(("attachment_add", "attachment_get"))
+    return options
+
+
 def resolve(db, login, now=None):
     """Reject expired, chained or orphaned agents. Never infer identity from a payload."""
     now = time() if now is None else now
 
     def active(user):
-        row = db.execute("SELECT role,sponsor,expires FROM access WHERE login=? AND enabled=1",
+        row = db.execute("SELECT * FROM access WHERE login=? AND enabled=1",
                          (user,)).fetchone()
-        if row and (row[2] is None or row[2] > now):
-            return row
+        if row and (row["expires"] is None or row["expires"] > now):
+            return dict(row)
 
     row = active(login)
-    if row and row[0] == "agent":
-        sponsor = active(row[1])
-        if sponsor and sponsor[0] != "agent":
-            return Principal(login, row[1], frozenset(ROLES["agent"] & ROLES[sponsor[0]]))
+    if row and row["role"] == "agent":
+        sponsor = active(row["sponsor"])
+        if sponsor and sponsor["role"] != "agent":
+            ceiling = ROLES[sponsor["role"]]
+            grant = row.get("agent_permissions")
+            permissions = set(ROLES["agent"] if grant is None else grant)
+            permissions &= key_options(ceiling) | {"read"}
+            if "write" not in permissions:
+                permissions -= {"attachment_add", "assign", "manage"}
+            return Principal(login, row["sponsor"], frozenset(permissions))
     elif row:
-        return Principal(login, login, frozenset(ROLES[row[0]]))
+        return Principal(login, login, frozenset(ROLES[row["role"]]))
     return Principal(login, login, frozenset())

@@ -52,7 +52,7 @@ def lookup(store, identifier):
 PAGE_SIZE = 50
 
 
-def catalog(store, query="", offset=0):
+def catalog(store, query="", offset=0, *, focus=""):
     query = query.lstrip("#")
     with store.connection() as db:
         allowed = origins(db, store.user)
@@ -63,14 +63,14 @@ def catalog(store, query="", offset=0):
                      if query and query.casefold() in " ".join([title, *labels]).casefold()]
         rows = db.execute("""WITH matches AS (
             SELECT DISTINCT v.path,v.origin FROM drive_version v JOIN drive_index i ON i.file_id=v.id
-            WHERE v.origin=ANY(?) AND (strpos(lower(v.path || ' ' || v.author || ' ' || split_part(v.origin,':',1)),lower(?))>0
+            WHERE v.origin=ANY(?) AND (?='' OR v.id=?) AND (strpos(lower(v.path || ' ' || v.author || ' ' || split_part(v.origin,':',1)),lower(?))>0
                 OR v.origin=ANY(?) OR i.terms @@ plainto_tsquery('simple',?)
                 OR strpos(lower(array_to_string(i.tags,' ') || ' ' || i.description),lower(?))>0)
             ORDER BY v.path,v.origin LIMIT ? OFFSET ?)
             SELECT v.*,a.task_id,i.description,i.tags,i.structure,i.state FROM matches m
             JOIN drive_version v USING(path,origin) JOIN drive_index i ON i.file_id=v.id
-            LEFT JOIN task_attachment a ON a.drive_id=v.id ORDER BY v.path,v.origin,v.version DESC""",
-            (scopes, query, inherited, query, query, PAGE_SIZE + 1, offset))
+            LEFT JOIN task_attachment a ON a.drive_id=v.id WHERE (?='' OR v.id=?) ORDER BY v.path,v.origin,v.version DESC""",
+            (scopes, focus, focus, query, inherited, query, query, PAGE_SIZE + 1, offset, focus, focus))
         items = []
         groups = set()
         for row in rows:

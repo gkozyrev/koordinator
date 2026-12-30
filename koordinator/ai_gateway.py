@@ -12,7 +12,7 @@ from koordinator.authorization import require
 from koordinator.store import CoordinationError
 
 OPERATIONS = {"classification": "Memory classification", "files": "File descriptions and tags",
-              "vision": "Image recognition", "embeddings": "Embeddings and semantic search"}
+              "search": "Project query expansion", "vision": "Image recognition", "embeddings": "Embeddings and semantic search"}
 MONTH = "started >= date_trunc('month',now(),'UTC')"
 DEEPSEEK = "https://api.deepseek.com/chat/completions"
 
@@ -46,7 +46,7 @@ def profiles(db):
     entries = data.get("ai", {})
     require(isinstance(entries, dict) and isinstance(legacy, dict))
     for op in OPERATIONS:
-        entry = legacy.get(op)
+        entry = legacy.get(op) if op != "search" else None
         if isinstance(entry, dict) and entry.get("enabled", op in ("classification", "embeddings")) is True:
             active["legacy-" + op] = dict(entry, operations=[op])
     for name, entry in entries.items():
@@ -93,6 +93,7 @@ def selected(routes, active, operation):
 
 
 def configure(db, mode, routes, budget):
+    routes = {"search": "", **routes}  # Older forms predate query expansion.
     require(mode in ("off", "local", "approved") and routes.keys() == OPERATIONS.keys())
     active = profiles(db) if any(routes.values()) else {}
     for op, name in routes.items():

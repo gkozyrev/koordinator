@@ -104,8 +104,9 @@ def render(store, project, organization, available, admin, params, headers):
     query = params.get("q", "")
     number = int(params.get("page", 1))
     require(1 <= number <= 2**31)
-    items, totals, more = drive.catalog(store, query, (number - 1) * drive.PAGE_SIZE)
-    links = []
+    focus = params.get("focus", "")
+    items, totals, more = drive.catalog(store, query, (number - 1) * drive.PAGE_SIZE, focus=focus)
+    links = [f'<a href="{link(project, view="drive")}">{tr("All files")}</a>'] if focus else []
     for target, label in ((number - 1, "Previous"), (number + 1, "Next")):
         if target > 0 and (target < number or more):
             href = link(project, view="drive", q=query, page=target)

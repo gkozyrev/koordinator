@@ -248,7 +248,7 @@ class Teams(PostgresCase):
             self.assertEqual(call(self.b, "coordination_projects").status_code, 401)
             self.assertIn("pilot", call(self.a, "coordination_projects").text)
             overview = call(self.a, "project_overview", project="pilot").json()["result"]["structuredContent"]
-            self.assertEqual(overview["permissions"], ["read", "write"])
+            self.assertEqual(overview["permissions"], ["attachment_add", "read", "write"])
             self.assertEqual(overview["members"], [])
             self.assertNotIn("grant", [event["action"] for event in overview["events"]])
             self.assertIn("structuredContent", call(self.a, "project_action", project="pilot",

@@ -26,7 +26,7 @@ def save(store, admin, form):
     with store.connection(write=True) as db:
         if form["action"] == "ai_routes":
             require(admin)
-            gateway.configure(db, form["mode"], {op: form[op] for op in gateway.OPERATIONS}, form["budget"])
+            gateway.configure(db, form["mode"], {op: form.get(op, "") for op in gateway.OPERATIONS}, form["budget"])
         else:
             require(form["action"] == "ai_context" and form["mode"] in CONTEXT_MODES)
             item = Access(db, store.user).get(form["context"], "share")
@@ -77,7 +77,7 @@ def controls(db, current):
     org, project = db.execute("SELECT org,project FROM binding").fetchone()
     example = {org: {project: {"ai": {
         "flash": {"provider": "deepseek", "token": "REPLACE_IN_PRIVATE_FILE",
-                  "operations": ["classification", "files", "vision"]},
+                  "operations": ["classification", "files", "vision", "search"]},
         "local": {"provider": "ollama", "model": "YOUR_LOCAL_MODEL", "operations": ["files", "classification"]}
     }}}}
     setup = f"""<details class="ai-setup"><summary>{tr('Set up DeepSeek or Ollama')}</summary>

@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: [v1.2.4]
+    tags: [v1.2.5]
   release:
     types: [published]
 
@@ -67,14 +67,14 @@ jobs:
           python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" connect
           docker compose -f compose.yaml exec -T coordinator python -c "import koordinator.team, koordinator.memory.worker, koordinator.library_view, koordinator.drive, koordinator.ai_gateway; from pathlib import Path; Path('/storage/check').write_text('ok')"
           docker compose -f compose.yaml stop
-      - name: Verify upgrade from 1.2.3 with existing storage
+      - name: Verify upgrade from 1.2.4 with existing storage
         if: github.event_name == 'push'
         run: |
           export SMOKE_PASSWORD="$(openssl rand -hex 24)"
           mkdir "$RUNNER_TEMP/drive-upgrade"
           cd "$RUNNER_TEMP/drive-upgrade"
           cp "$RUNNER_TEMP/compose.yaml" .
-          echo KOORDINATOR_VERSION=1.2.3 > .env
+          echo KOORDINATOR_VERSION=1.2.4 > .env
           docker compose -f compose.yaml up -d --wait --wait-timeout 120
           docker compose -f compose.yaml logs --no-color coordinator | python3 "$GITHUB_WORKSPACE/tests/compose_smoke.py" create
           docker compose -f compose.yaml exec -T coordinator python -c "from pathlib import Path; Path('/storage/probe').write_text('preserved')"
@@ -88,8 +88,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           image=ghcr.io/gkozyrev/koordinator
-          docker buildx imagetools create -t "$image:latest" "$image:1.2.4"
-          gh release create v1.2.4 --verify-tag --title "Koordinator 1.2.4" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
+          docker buildx imagetools create -t "$image:latest" "$image:1.2.5"
+          gh release create v1.2.5 --verify-tag --title "Koordinator 1.2.5" --notes-file install/RELEASE.md "$RUNNER_TEMP/compose.yaml" install/update.sh
       - name: Attach standalone Compose file
         if: github.event_name == 'release'
         env:

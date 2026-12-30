@@ -19,7 +19,7 @@ Example with placeholders. Keep only the profiles you need. Replace the sample r
         "flash": {
           "provider": "deepseek",
           "token": "REPLACE_IN_PRIVATE_FILE",
-          "operations": ["files", "vision", "classification"],
+          "operations": ["files", "vision", "classification", "search"],
           "max_chars": 6000,
           "max_tokens": 500,
           "input_usd": "1.00",
@@ -68,6 +68,18 @@ The existing `models` section remains supported. Its active profiles appear as `
 - Drive still requires enabled formats, AI permission for the format and the author's explicit request. See [Drive processing](STORAGE.md#project-indexing). The text limit applies to Drive text, not images or memory fragments. The vision route receives the whole image.
 - Memory classification receives the fragments and categories for LLM and hybrid operations. Embedding receives opted-in material or the semantic query. Ranking runs locally on authorized vectors. Ordinary search does not call the embedding provider. See [work contexts](MEMORY.md).
 - Changes govern subsequent requests, including jobs still waiting in the queue. They cannot recall sent data. Previously generated results retain their source access checks.
+
+## Project search
+
+**Search project** works locally without an AI profile. It ranks the original phrase above related phrases and searches active and archived tasks, questions, decisions, findings, document versions, indexed file versions and the latest accessible memory fragments. Russian and English word forms, titles, IDs and tags are searchable. Filter by source or page through 25 results at a time. Opening a Drive result selects the matching version and checks access again.
+
+For optional AI expansion, add `search` to an existing chat profile's operations, then select that profile under **Settings → AI providers → Project query expansion**. The caller must select **Expand with AI** when searching. The selected model receives the query with instructions to suggest up to four synonyms, paraphrases or translations. The query itself may contain sensitive data. Results, file contents and project metadata stay on the server. No embedding model is needed for this operation. Existing memory vector search is separate.
+
+The project model policy and budget apply. A failed request falls back to local search and displays a notice. Paging reuses the visible alternatives and checks current permissions again. No result cache is shared between users.
+
+MCP tool `project_search` takes `project`, `query`, optional `source` (task, document, file, memory, question, decision or finding) and `offset`. Pass the returned `next` as the next offset. MCP runs locally, respects memory delegation and omits Drive for agent accounts.
+
+Project migration 017 builds full-text indexes for existing documents, extracted file bodies and memory fragments. Allow time and disk space for index creation during upgrades. It does not retrieve original objects from storage or send material to a provider.
 
 ## Usage and optional budget
 

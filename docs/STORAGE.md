@@ -4,7 +4,7 @@ See [AI providers](AI.md) for project routing, DeepSeek and optional monthly bud
 
 Open **Drive** inside a project. Workers and leads can select several files, enter a folder such as `Brand/Logos` and upload. The folder is part of the logical path. Reusing the same path creates a new version. Search by filename or folder. **Copy Markdown** copies a reference to that exact version for task descriptions and knowledge articles. PNG, JPEG, GIF and WebP support inline display. Other files download as attachments. Remote images in Markdown stay disabled.
 
-New task uploads appear under `Tasks/<task>/<filename>`. The original task attachment remains pinned to its version. The task form and MCP attachment tools retain the 2 MiB limit. For larger files upload in Drive and paste the Markdown link. Existing project permissions still apply. Viewers and the agent role cannot retrieve files. Do not send signed storage URLs to others.
+New task uploads appear under `Tasks/<task>/<filename>`. The original task attachment remains pinned to its version. The task form and MCP attachment tools retain the 2 MiB limit. For larger files upload in Drive and paste the Markdown link. Existing project permissions still apply. Viewers cannot retrieve files. MCP keys need a separate grant to list or download attachments. Do not send signed storage URLs to others.
 
 ## File visibility
 
@@ -12,9 +12,24 @@ New uploads default to **Personal**. Only the uploader can open them. A project 
 
 Choose **Project**, a task or an article to share with project members who have file access. Tasks and knowledge articles currently have project-wide visibility. A Drive link in a document does not expand the file audience. Equal paths in different audiences have separate version histories. During upgrade, old standalone files become personal to their respective authors. Existing task attachments keep the task audience. Version numbers can change after the split. IDs and links stay stable.
 
-For contexts, memory records and derived results, the portal also checks the live memory policy, including dependencies on original versions. A file attached to a result version follows that version. A tag never grants access. Previews, text, search hits and space totals follow the same checks. Uploaded files are not included in the agent's memory search. An agent's attachment permissions remain unchanged.
+For contexts, memory records and derived results, the portal also checks the live memory policy, including dependencies on original versions. A file attached to a result version follows that version. A tag never grants access. Previews, text, search hits and space totals follow the same checks. Uploaded files are not included in the agent's memory search. MCP attachment grants do not grant Drive browsing rights.
 
 **Add to knowledge base** creates an independent project-visible draft from a personal, project, task or article MD/TXT file. It requires an explicit title. The existing editor supports up to 8,000 characters. Context-bound files cannot be promoted through this action. Revoking source access cannot recall a shared copy or a previous download.
+
+## MCP key permissions
+
+Open **Connect your AI → Active connections → Key permissions** as the key sponsor in the relevant project. Save to change the next request without replacing the token. The same choices are available at creation. Use `project_overview` to check effective permissions. New keys and existing keys without custom permissions default to read, write and upload to their own tasks. Explicit settings are preserved.
+
+| Permission | What it allows |
+| --- | --- |
+| `read` | Read project content. Included while the key and sponsor retain project access. |
+| `write` | Update project content. Turn this off for a read-only key. |
+| `attachment_add` | With write, upload up to 2 MiB per attachment on tasks owned by this key, including completed tasks. |
+| `attachment_get` | List and download task attachments throughout the project, even without write. |
+| `assign` | With write, create tasks for other project members. |
+| `manage` | With write, view the project roster and administrative events, draft processes and start published workflows. |
+
+The default permissions let an agent attach reports without downloading other files. Uploaded attachments are visible to people with project task file access. Other keys, personal Drive files, memory delegation, invitation delegation and human approvals are independent. Sponsor permissions bound each request. Losing a role can suspend a grant and restoring it can reactivate the grant. Revoking and reissuing project access for the key resets its options. Permission changes are recorded in the project log.
 
 ## Project indexing
 

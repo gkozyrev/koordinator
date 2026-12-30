@@ -3,7 +3,7 @@ import json
 from contextlib import contextmanager
 from time import time
 
-from koordinator.authorization import ROLES, require, resolve
+from koordinator.authorization import ROLES, key_options, require, resolve
 from koordinator.i18n import tr
 from koordinator.postgres import Scope
 from koordinator.store import CoordinationError, Store, timestamp
@@ -75,6 +75,19 @@ class Workspace(Store):
                    (login, role, sponsor, expires, int(enabled)))
         event(db, actor, "grant" if enabled else "revoke", login, json.dumps([role, sponsor, expires]))
 
+    @staticmethod
+    def configure_key(db, sponsor, login, options):
+        owner = resolve(db, sponsor)
+        require(not owner.agent and "write" in owner.permissions)
+        require(options <= key_options(owner.permissions))
+        require("write" in options or not options.intersection({"attachment_add", "assign", "manage"}))
+        granted = sorted(options | {"read"})
+        updated = db.execute("""UPDATE access SET agent_permissions=? WHERE login=? AND sponsor=?
+            AND role='agent' AND enabled=1 AND (expires IS NULL OR expires>?) RETURNING login""",
+            (granted, login, sponsor, time())).fetchone()
+        require(updated)
+        event(db, sponsor, "key_permissions", login, ", ".join(granted))
+
     def members(self):
         with self.connection() as db:
             return [r[0] for r in db.execute("SELECT login FROM access ORDER BY login") if rights(db, r[0])]
@@ -99,7 +112,8 @@ class SessionStore(Store):
         # Store opens a transaction for each operation. Bind a short-lived adapter
         # to this transaction so permissions, mutation and event commit together.
         with self.connection(write=True) as db:
-            require(permission in rights(db, self.user))
+            permissions = rights(db, self.user)
+            require(permission in permissions or (action == "attach" and "attachment_add" in permissions))
             if action == "assign":
                 require("write" in rights(db, kwargs["assignee"]))
             if action == "ask" and kwargs.get("recipient"):
@@ -148,13 +162,13 @@ class SessionStore(Store):
                            permission="files")
 
     def attachments(self, db, task_id):
-        if "files" not in rights(db, self.user):
+        if not {"files", "attachment_get"} & rights(db, self.user):
             return []
         return Store.attachments(db, task_id)
 
     def attachment(self, task_id, attachment_id):
         with self.connection() as db:
-            require("files" in rights(db, self.user))
+            require({"files", "attachment_get"} & rights(db, self.user))
             return Store.attachment(Transaction(db), task_id, attachment_id)
 
     def ask(self, actor, source, target, area, message, *, recipient=None):
@@ -216,7 +230,7 @@ class SessionStore(Store):
                     JOIN document ON document.id=process JOIN task ON task.id=task_id"""),
                 "findings": rows("SELECT * FROM finding ORDER BY id DESC"),
                 "events": rows("SELECT * FROM event ORDER BY seq DESC LIMIT 100" if lead else
-                               "SELECT * FROM event WHERE action NOT IN ('grant','revoke') ORDER BY seq DESC LIMIT 100"),
+                               "SELECT * FROM event WHERE action NOT IN ('grant','revoke','key_permissions') ORDER BY seq DESC LIMIT 100"),
                 "summary": rows("SELECT owner,status,count(*) AS total FROM task GROUP BY owner,status"),
                 "members": self.memberships(db) if lead else [],
             }
@@ -237,7 +251,10 @@ class SessionStore(Store):
             require(subject.isascii() and subject.isdecimal() and int(subject) <= 2147483647,
                     "Invalid record ID")
         with self.connection(write=True) as db:
-            lead = "manage" in rights(db, user)
+            principal = resolve(db, user)
+            lead = "manage" in principal.permissions
+            if principal.agent:
+                require(not publish and action not in ("approve", "return", "verify", "publish", "transfer"))
             if action in ("process", "rule", "knowledge"):
                 require(text, tr('Add content'))
                 if action == "process":

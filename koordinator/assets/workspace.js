@@ -390,7 +390,7 @@ function enhanceDrive(){
     });
     tabs(filters,one('.drive-search')||panel);
   }else{
-    panel.append(tile('FolderOpen'),node('h3','',query.get('q')?tr('No matching files','Ничего не найдено'):tr('Upload the first project file','Загрузите первый файл проекта')));
+    panel.append(tile('FolderOpen'),node('h3','',query.get('q')||query.get('focus')?tr('No matching files','Ничего не найдено'):tr('Upload the first project file','Загрузите первый файл проекта')));
     panel.classList.add('ws-placeholder');
     if(panel.nextSibling?.nodeType===3)panel.nextSibling.remove();
   }
@@ -428,6 +428,8 @@ function connect(){
   all('.template-client',form).forEach((label,i)=>{
     const client=label.textContent.trim();
     const b=button('',()=>{
+      for(const check of all('.key-options input[type=checkbox]',form))check.checked=check.defaultChecked;
+      one('.key-options [value=write]',form)?.onchange();
       one('input',label).checked=true;
       const el=dialog(tr('Connect ','Подключить ')+client,box);
       el.oncancel=e=>{if(submit.disabled)e.preventDefault()};
@@ -442,7 +444,23 @@ function connect(){
     b.append(tile(['Terminal','Asterisk','Box','Plug'][i],[1,0,2,4][i]),text,icon('ChevronRight'));
     clientButtons.append(b);
   });
+  function bindPermissions(root){
+    for(const group of all('.key-options:not([data-bound])',root)){
+      group.dataset.bound='1';
+      const write=one('[value=write]',group);
+      const sync=()=>{
+        for(const box of all('[value=attachment_add],[value=assign],[value=manage]',group)){
+          box.disabled=!write.checked;
+          if(box.disabled)box.checked=false;
+        }
+      };
+      write.onchange=sync;
+      sync();
+    }
+  }
+  bindPermissions(form);
   const enhanceKeys=()=>all('form.ai-row:not(.ws-key)',main).forEach(f=>{
+    bindPermissions(main);
     f.classList.add('ws-key');
     const login=one('[name=agent]',f).value;
     const client=login.split('-')[0];
@@ -607,7 +625,7 @@ function providers(){
     tabs(panels.map((panel,i)=>[panel.dataset.tab,()=>show(i)]),panels[0]);
     show(0);
   }
-  const glyphs={classification:'Layers',files:'FileText',vision:'Eye',embeddings:'Network'};
+  const glyphs={search:'Search',classification:'Layers',files:'FileText',vision:'Eye',embeddings:'Network'};
   all('[data-operation]',main).forEach((row,i)=>{
     one('span',row).prepend(tile(glyphs[row.dataset.operation],i));
   });

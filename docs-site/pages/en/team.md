@@ -21,6 +21,6 @@ Run `team_cli serve --port 8890` and open `http://127.0.0.1:8890/` in two browse
 | viewer | Read cards without downloading files |
 | worker | Manage own tasks and attachments, ask questions and submit work |
 | lead | Also assign, publish versions and review others' work |
-| agent | Read and write through MCP within the sponsor's rights, without file access, assignment or approval |
+| agent | Read, write and attach files to its own tasks by default, within the sponsor's rights. Download and assignment require separate grants. Only people can approve work. |
 
 Organization administration is separate from project membership. Use `team_cli revoke "$org" launch editor` to remove that project grant. Check affected tasks and sponsored agents first.

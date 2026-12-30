@@ -135,7 +135,7 @@ def office(store, project, title, submitted, params, headers, projects, admin):
             if write:
                 body += (f'<details><summary>{tr('Propose a policy')}</summary>' +
                          form("rule", ref=f["id"], label=tr('New policy'), prompt=tr('Policy text')) + "</details>")
-            card(f'№{f["id"]} · {e(f["task_id"])}', body)
+            card(f'№{f["id"]} · {e(f["task_id"])}', body, f'finding-{f["id"]}')
     elif section == "summary":
         tasks = store.snapshot(store.user)["tasks"]
         members = data["members"] if lead else [{"login": name, "role": "", "active": True}

@@ -181,7 +181,7 @@ class Directory:
         with self.path.connection() as db:
             return [r[0] for r in db.execute("SELECT login FROM member WHERE org=? ORDER BY login", (key,))]
 
-    def grant(self, key, project, login, role, *, username=None, sponsor=None, expires=None, permanent=False):
+    def grant(self, key, project, login, role, *, username=None, sponsor=None, expires=None, permanent=False, key_permissions=None):
         require(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", login))
         org = self.orgs[key]
         token = None
@@ -202,6 +202,9 @@ class Directory:
             store = org.entries[project]
             store.path.select(db, write=True)
             store.set_access(db, "@operator", login, role, sponsor, expires, permanent=permanent)
+            if key_permissions is not None:
+                require(role == "agent" and token is not None)
+                store.configure_key(db, sponsor, login, key_permissions)
         return token
 
     def revoke(self, key, project, login):

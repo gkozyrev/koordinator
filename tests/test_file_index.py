@@ -146,6 +146,10 @@ class Boundaries(PostgresCase):
                 return c.post(f"/w/{self.key}/mcp", headers=headers,
                               json=dict(jsonrpc="2.0", id=1, method="tools/call", params=params)).json()["result"]
             self.assertTrue(call("task_attachment_get", task_id="one", attachment_id=a["id"])["isError"])
+            hits = call("project_search", query="one", source="task")
+            self.assertEqual(hits["structuredContent"]["items"][0]["key"], "one")
+            self.assertEqual(call("project_search", query="report.md")["structuredContent"]["items"], [])
+            self.assertEqual(call("project_search", query="labsecret")["structuredContent"]["items"], [])
             status = call("coordination_status", task_id="one")
             self.assertFalse(status["isError"])
             self.assertNotIn("report.md", str(status))

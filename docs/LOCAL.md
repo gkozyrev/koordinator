@@ -53,7 +53,7 @@ team_cli grant "$org" launch assistant agent --sponsor editor --hours 8 --token-
 team_cli serve --port 8890
 ```
 
-Configure your MCP client with `http://127.0.0.1:8890/w/<organization-key>/mcp` and the token as a Bearer credential. Use the key printed by `team_cli list`. Keep the token in a secret store. Call `project_overview` with project `launch` to verify access. The agent can ask questions and propose updates. File access, assignment and approval are unavailable to agents.
+Configure your MCP client with `http://127.0.0.1:8890/w/<organization-key>/mcp` and the token as a Bearer credential. Use the key printed by `team_cli list`. Keep the token in a secret store. Call `project_overview` with project `launch` to verify access. The agent can ask questions and propose updates. By default it can attach files to its own tasks. Downloading attachments and assigning work require separate grants. Approval stays with people.
 
 To revoke access, run `team_cli revoke "$org" launch assistant`. An agent can have grants in several projects of one organization. Revoke all of them if the token leaks and provision a new identity.
 
