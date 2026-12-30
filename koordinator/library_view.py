@@ -1,7 +1,7 @@
 """Project document browser. Private context records stay in the memory interface."""
 from html import escape as e
 
-from koordinator.dashboard_views import MARKDOWN, hidden, link
+from koordinator.dashboard_views import MARKDOWN, empty, hidden, link
 from koordinator.i18n import tr
 
 
@@ -51,7 +51,7 @@ def library(project, docs, params, lead, write, submitted, error, user):
     new = f'<a class="button primary" href="{url(editor="new")}">+ {tr("New document")}</a>' if write else ""
     tools = f"""<div class="page-heading"><p class="muted">{tr('Project documents are visible to project members. Use Work contexts for private materials.')}</p>{new}</div>"""
     if not docs:
-        return tools + f'<section class="panel office-card">{tr("No documents yet")}</section>'
+        return tools + empty(tr("No documents yet"), symbol="documents")
     entries = "".join(f"""<a href="{url(doc=d['id'])}" data-match data-kind="{d['kind']}" data-draft="{int(not d['approved_by'])}" {'aria-current="page"' if d==selected else ''}>
         <strong>{e(d['title'])}</strong><small>{kinds[d['kind']]} · v{d['version']} · {label(d)}</small></a>""" for d in docs)
     d = selected

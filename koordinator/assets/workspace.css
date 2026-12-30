@@ -74,7 +74,7 @@ body p{line-height:1.65}
 .ws .page-heading{gap:14px;margin:0 0 24px;flex-wrap:wrap}
 .ws .ws-intro p{margin:5px 0 0;max-width:74ch;color:var(--muted);font-size:14px}
 .ws .desk{margin-top:0;gap:16px}
-.ws .office-card,.ws .panel:not(.tasks,.question-list,.office-card),.ws-account,.ws-placeholder,.ws-client,.ws-files,.ws .table-scroll,.ws .question,.ws .pair,.ws .queue,.ws .reader,.ws .quiet .empty,.ws .event-row,.ws .inbox+.empty{background:var(--surface);border:var(--edge);border-radius:var(--r);padding:clamp(18px,2vw,28px)}
+.ws .office-card,.ws .panel:not(.tasks,.question-list,.office-card),.ws-account,.ws-placeholder,.ws-client,.ws-files,.ws .table-scroll,.ws .question,.ws .pair,.ws .queue,.ws .reader,.ws .empty,.ws .event-row,.ws .inbox+.empty{background:var(--surface);border:var(--edge);border-radius:var(--r);padding:clamp(18px,2vw,28px)}
 .ws .library,.ws .inbox,.ws .memory-board,.ws .work-grid:not(.full),.ws .detail-grid,.ws-split{display:grid;grid-template-columns:minmax(305px,35%) minmax(0,1fr);gap:22px;align-items:start}
 .ws .work-grid:not(.full){grid-template-columns:minmax(0,1fr) minmax(265px,28%)}
 .ws .detail-grid{grid-template-columns:1.4fr 1fr}
@@ -101,7 +101,7 @@ body p{line-height:1.65}
 .ws form.writer .writing :is(input,textarea):focus-visible{box-shadow:inset 2px 0 var(--relay);padding-left:12px}
 .ws .container:has(form.writer)>.page-heading{display:none}
 .ws-tabs{display:flex;align-items:center;gap:22px;overflow:auto;margin:0 0 7px;border-bottom:var(--edge);scrollbar-width:thin}
-.ws-tab{font-size:14px;color:var(--muted);font-weight:500;padding:11px 1px;border-bottom:2px solid transparent;white-space:nowrap}
+.ws-tab{flex:none;font-size:14px;color:var(--muted);font-weight:500;padding:11px 1px;border-bottom:2px solid transparent;white-space:nowrap}
 .ws-tab[aria-pressed=true]{color:white;border-color:var(--relay)}
 .ws .catalog,.ws .queue{padding:7px;max-height:none}
 .ws .catalog a,.ws .queue nav a{position:relative;display:grid;align-items:center;gap:3px 12px;padding:15px 12px;line-height:20px;border:0;border-radius:7px;box-shadow:none}
@@ -149,8 +149,24 @@ body p{line-height:1.65}
 .ws .reader-head{padding:0 0 18px;margin:0 0 18px}
 .ws .reader > :not(.reader-head){max-width:none}
 .ws .reader{padding:clamp(20px,2.4vw,36px);overflow:visible}
-.ws .quiet{max-width:900px;margin:0 auto;padding:0}
-.ws .quiet .empty{padding:64px 16px;margin:24px 0}
+.ws .quiet{max-width:none;margin:0;padding:0}
+.ws .quiet .panel-top{margin:0 0 20px}
+.ws .quiet .panel-top:not(:first-child){margin-top:32px}
+.ws .quiet .panel-top a{font-size:13px;color:var(--link)}
+.ws .empty,.ws .ws-files.ws-placeholder{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  gap:6px;min-height:190px;padding:36px 20px;margin:0;color:var(--paper)
+}
+.ws .empty>svg,.ws .ws-files.ws-placeholder .ws-tile{
+  box-sizing:border-box;width:40px;height:40px;padding:9px;margin-bottom:8px;
+  color:var(--link);background:#372923;border-radius:12px
+}
+.ws .empty strong,.ws .ws-files.ws-placeholder h3{margin:0;font-size:16px;font-weight:550;line-height:1.45;max-width:50ch}
+.ws .empty p{color:var(--muted);max-width:54ch;margin:0;line-height:1.55}
+.ws .questions-aside .panel-top{border-color:var(--line)}
+.ws .questions-aside .empty,.ws .question .empty{background:none;border:0;text-align:left;align-items:start;min-height:0;padding:22px 0 0}
+.ws .questions-aside .empty>svg,.ws .question .empty>svg{display:none}
+.ws .questions-aside .empty strong{font-size:14px}
 .ws .question-list{border:none;padding:0}
 .ws .question,.ws .pair{margin-bottom:12px}
 .ws .table-scroll{padding:0;overflow:auto}
@@ -165,6 +181,8 @@ body p{line-height:1.65}
 .ws .member-row a{color:var(--paper)}
 .ws .member-row a:hover{color:var(--link)}
 .ws .member-row:last-child{border:0}
+.ws .member-row :is(div,small):empty::before{content:"—";color:var(--muted)}
+@media(max-width:760px){.ws .member-row :is(div,small):empty{display:none}}
 .ws .desk-events{display:block}
 .ws .desk-events>input{margin-bottom:20px}
 .ws .event-row{grid-template-columns:minmax(115px,1fr) 3fr auto;gap:8px 18px;padding:15px 20px;border-radius:0;border-bottom:0}
@@ -295,7 +313,8 @@ body p{line-height:1.65}
   .ws .drive article.drive-file{padding:14px}
   .ws .drive-version small{flex-basis:100%}
   .ws .drive-search input{width:100%}
-  .ws .ws-tabs{gap:16px}
+  .ws .ws-tabs{flex-wrap:wrap;gap:4px 16px}
+  .ws .ws-tab{white-space:normal;overflow-wrap:anywhere}
   .ws main:has(.access-area)>.office-grid .office-form{flex-wrap:wrap}
   .ws main:has(.access-area)>.office-grid label{flex-basis:100%}
   .ws .ws-key .ws-tile{display:none}
@@ -401,6 +420,32 @@ body p{line-height:1.65}
 .ws .desk-events>input{width:min(100%,440px)}
 .ws .event-row small{overflow-wrap:anywhere}
 .ws .table-scroll select,.ws .filters select{min-width:0}
+.ws .filters .search{background:#18191c;border:1px solid #393a40;border-radius:8px;padding:0 10px}
+.ws .filters .search input{min-width:0;outline:none}
+.ws .filters .search:focus-within{border-color:var(--link)}
+.ws .filters .button{min-height:40px}
+.ws .tools>.tabs{gap:16px}
+.ws .tools>.tabs a{padding:10px 0;border-bottom:2px solid transparent}
+.ws .tools>.tabs a[aria-current]{border-color:var(--relay)}
+.ws .page-footer{margin-top:24px;opacity:.85}
+.ws .rail nav a[aria-current]{background:#352824;color:#ffab87}
+.ws .rail nav a[aria-current] svg{color:var(--link)}
+.ws .rail nav>small{font-size:12px;font-weight:500;letter-spacing:.015em}
+.ws .rail nav a{line-height:1.35}
+.ws .page-heading h1,.ws .ws-intro{min-width:0;overflow-wrap:anywhere}
+.ws :is(button,a,summary):focus-visible{outline:2px solid var(--link);outline-offset:3px}
+@media(max-width:760px){
+  .ws .container,.ws .container:has(.inbox){width:calc(100% - 32px)}
+  .ws .page-heading{gap:12px;margin-bottom:20px}
+  .ws .page-heading .ws-intro{flex-basis:100%}
+  .ws .empty,.ws .ws-files.ws-placeholder{min-height:170px;padding:24px 16px}
+  .ws .filters .button,.ws .button,.ws .ws-tab{min-height:42px}
+  .ws .rail nav a{min-height:42px}
+  .ws .tools>.tabs{max-width:100%;flex-wrap:wrap;gap:4px 14px}
+  .ws .tasks .table-scroll tr{padding:14px 16px}
+  .ws .tasks .table-scroll td{padding:0}
+  .ws .tasks .table-scroll tr:last-child{border-bottom:0}
+}
 .ws .ws-record-body .office-form button{justify-self:end}
 .ws .ws-record-body .office-form label{margin:0}
 .ws .drive .drive-info>small:nth-of-type(2){flex:0 0 auto;background:var(--hover);padding:3px 8px;border-radius:5px}
@@ -415,7 +460,7 @@ body p{line-height:1.65}
   .ws .ai-settings .page-heading{margin-bottom:14px}
 }
 
-.ws main.project-config{max-width:760px;margin-inline:auto}
+.ws .project-config>.office-card{max-width:900px}
 .ws .project-config .office-card{margin-top:22px}
 .ws .project-config .office-form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0}
 .ws .project-config .office-form label{flex:1 1 220px;min-width:0;margin:0;overflow-wrap:anywhere}

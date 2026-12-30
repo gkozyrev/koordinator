@@ -102,8 +102,9 @@ def pill(status):
     return f'<span class="pill {status}"><i></i>{tr(STATUS[status])}</span>'
 
 
-def empty(title, description):
-    return f'<div class="empty"><strong>{title}</strong><p>{description}</p></div>'
+def empty(title, description="", symbol="questions"):
+    detail = f"<p>{description}</p>" if description else ""
+    return f'<div class="empty">{icon(symbol)}<strong>{title}</strong>{detail}</div>'
 
 
 def task_fields(task=None):
@@ -146,6 +147,7 @@ def task_table(project, tasks, clean):
         return empty(
             tr('No tasks yet') if clean else tr('No results'),
             tr('Project tasks will appear here.') if clean else tr('Try changing the search or filters.'),
+            'tasks' if clean else 'search',
         )
     rows = []
     for task in tasks:
@@ -498,7 +500,7 @@ def app_page(project, projects, user, snapshot, selected, detail, query, owner, 
 <label class="search">{icon("search")}<input type="search" name="q" value="{escape(query)}"
 placeholder="{tr('Decision text, teammate or task')}" aria-label="{tr('Search decisions')}" maxlength="120"></label>
 <button class="button secondary">{tr('Search')}</button></form>"""
-            blank = empty(tr('No decisions'), tr('Try a different search.') if query else tr('Decisions on questions will appear here.'))
+            blank = empty(tr('No decisions'), tr('Try a different search.') if query else tr('Decisions on questions will appear here.'), 'decisions')
         content = f'<section class="panel question-list">{ask}{items or blank}</section>'
     else:
         content = work_list(project, selected, snapshot["tasks"], snapshot["questions"], query, owner, status)
@@ -637,7 +639,7 @@ def intersections(project, snapshot, user, can_write):
                               f'{escape(decision["decision"])}</a>' + action)
                 actions.append(f'<div class="pair-action"><code>{escape(area)}</code><div>{action}</div></div>')
             cards.append(f'<article class="panel pair">{anchors}<div class="comparison">{comparison}{icon("overlaps")}</div>{"".join(actions)}</article>')
-    return "".join(cards) or empty(tr('No overlaps'), tr('Use the same area key on related tasks.'))
+    return "".join(cards) or empty(tr('No overlaps'), tr('Use the same area key on related tasks.'), 'overlaps')
 
 
 def inbox(project, user, snapshot, focus, create_button):
@@ -664,9 +666,10 @@ def inbox(project, user, snapshot, focus, create_button):
             f'<a href="{link(project, task=t["id"])}"><code>{escape(t["id"])}</code>'
             f'{escape(t["title"] or t["summary"])}</a>' for t in tasks.values()
         )
-        return f"""<section class="quiet"><h1>{tr('Inbox')}</h1>
-{empty(tr('Nothing needs your attention'), tr('No pending replies, decisions or reviews.'))}
-{tools}<div class="panel-top"><h2>{tr('My tasks')}</h2>{create_button}</div>{mine}</section>"""
+        return f"""<section class="quiet"><div class="panel-top"><h1>{tr('Inbox')}</h1>{tools}</div>
+{empty(tr('Nothing needs your attention'), tr('No pending replies, decisions or reviews.'), 'inbox')}
+<div class="panel-top"><h2>{tr('My tasks')}</h2>{create_button}</div>
+{mine or empty(tr('No tasks yet'), symbol='tasks')}</section>"""
 
     key, label, author, title, item = active
     if key.startswith("q-"):

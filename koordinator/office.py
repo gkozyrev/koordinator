@@ -6,7 +6,7 @@ from starlette.responses import HTMLResponse, RedirectResponse
 
 from koordinator import invite_views
 from koordinator.i18n import tr
-from koordinator.dashboard_views import menu, page
+from koordinator.dashboard_views import empty, menu, page
 from koordinator.store import CoordinationError
 
 
@@ -120,7 +120,7 @@ def office(store, project, title, submitted, params, headers, projects, admin):
               <label>{tr('What needs fixing?')}<textarea name="text" required maxlength="8000"></textarea></label>
               <button class="button primary">{tr('Report issue')}</button></form></details>""")
         if not data["findings"]:
-            card(tr("No open issues"), tr("Select an existing task to report a problem."))
+            cards.append(empty(tr("No open issues"), tr("Select an existing task to report a problem."), "findings"))
         for f in data["findings"]:
             body = f'<p>{e(f["author"])} · {e(f["issue"])}</p><pre>{e(f["correction"] or "")}</pre>'
             if f["previous"]:
@@ -167,7 +167,7 @@ def office(store, project, title, submitted, params, headers, projects, admin):
               <span>{e(tr(LABELS.get(ev["action"], ev["action"])))} · {e(ev["subject"])}</span>
               <small>{e(ev["at"])} · {e(ev["sponsor"] or "")}</small>
               {f'<details><summary>{tr("Details")}</summary><pre>{note}</pre></details>' if note else ""}</article>""")
-    content = "".join(cards) or f'<p>{tr('No entries yet. Create workflows in the knowledge base.')}</p>'
+    content = "".join(cards) or empty(tr('No entries yet. Create workflows in the knowledge base.'), symbol=section)
     sidebar = menu(project, projects, store.user, section, (title, admin))
     return HTMLResponse(page(f"""<main class="container"><div class="page-heading"><h1>{tr(SECTIONS[section])}</h1></div>
         {f'<p class="flash failure">{error}</p>' if error else ''}
